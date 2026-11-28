@@ -38,3 +38,4 @@ pipeline/.venv/
 *.egg-info/
 web/test-results/
 web/playwright-report/
+*.tsbuildinfo

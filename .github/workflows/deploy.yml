@@ -1,0 +1,101 @@
+name: Update data and deploy
+
+# Every 15 minutes: fetch NASA FIRMS, rescore, rebuild the static site, publish to Pages.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the detection store to the `data` branch
+  pages: write
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore the rolling detection store
+        run: |
+          mkdir -p data-store
+          if git fetch --quiet --depth=1 origin data; then
+            git show FETCH_HEAD:detections.csv.gz > data-store/detections.csv.gz || rm -f data-store/detections.csv.gz
+          else
+            echo "No data branch yet; starting a fresh store."
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
+      - run: pip install ./pipeline
+
+      - name: Fetch and score live data
+        env:
+          NASA_FIRMS_API_KEY: ${{ secrets.NASA_FIRMS_API_KEY }}
+        run: firewatch live --store data-store/detections.csv.gz --out web/public/data
+
+      - name: Score the replay week
+        run: firewatch replay --out web/public/data
+
+      - name: Save the store (single orphan commit on `data`)
+        run: |
+          blob_store=$(git hash-object -w data-store/detections.csv.gz)
+          blob_meta=$(git hash-object -w web/public/data/live/meta.json)
+          tree=$(printf '100644 blob %s\tdetections.csv.gz\n100644 blob %s\tmeta.json\n' "$blob_store" "$blob_meta" | git mktree)
+          commit=$(git -c user.name="firewatch-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit-tree "$tree" -m "Detection store $(date -u +%Y-%m-%dT%H:%MZ)")
+          git push --quiet --force origin "$commit:refs/heads/data"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the site
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Published data is fresh
+        run: |
+          url="${{ needs.deploy.outputs.url }}data/live/meta.json"
+          for i in 1 2 3 4 5 6; do
+            body=$(curl -fsSL "$url?ts=$(date +%s)") && break
+            sleep 10
+          done
+          generated=$(echo "$body" | python3 -c 'import json,sys; print(json.load(sys.stdin)["generated_at"])')
+          age=$(( $(date +%s) - $(date -d "$generated" +%s) ))
+          echo "generated_at=$generated (age ${age}s)"
+          test "$age" -lt 3600
