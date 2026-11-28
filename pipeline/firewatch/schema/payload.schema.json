@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FireWatch data payload (latest.json / replay/*.json)",
+  "type": "object",
+  "required": ["version", "mode", "generated_at", "t0", "sensors", "families", "events", "breakdown", "raw"],
+  "properties": {
+    "version": {"const": 1},
+    "mode": {"enum": ["live", "replay"]},
+    "generated_at": {"type": "string"},
+    "t0": {"type": "integer", "description": "epoch seconds; every t below is minutes after t0"},
+    "sensors": {"type": "array", "items": {"type": "string"}},
+    "families": {"type": "array", "items": {"type": "string"}},
+    "events": {
+      "type": "object",
+      "required": ["id", "lat", "lon", "t", "first_seen", "score", "tier", "n_det", "fam", "persistent", "frp", "place"],
+      "properties": {
+        "id": {"type": "array", "items": {"type": "string"}},
+        "lat": {"type": "array", "items": {"type": "number"}},
+        "lon": {"type": "array", "items": {"type": "number"}},
+        "t": {"type": "array", "items": {"type": "integer"}},
+        "first_seen": {"type": "array", "items": {"type": "integer"}},
+        "score": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 100}},
+        "tier": {"type": "array", "items": {"enum": [0, 1, 2, 3]}},
+        "n_det": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+        "fam": {"type": "array", "items": {"type": "integer", "description": "bitmask over families[]"}},
+        "persistent": {"type": "array", "items": {"enum": [0, 1]}},
+        "frp": {"type": "array", "items": {"type": ["number", "null"]}},
+        "place": {"type": "array", "items": {"type": ["string", "null"]}}
+      }
+    },
+    "breakdown": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["contributions", "bonuses", "penalty", "weight_set", "detections"],
+        "properties": {
+          "contributions": {"type": "array"},
+          "bonuses": {"type": "array"},
+          "penalty": {"type": "number"},
+          "weight_set": {"type": "string"},
+          "detections": {"type": "array", "items": {"type": "integer", "minimum": 0}}
+        }
+      }
+    },
+    "raw": {
+      "type": "object",
+      "required": ["lat", "lon", "t", "s", "c", "frp"],
+      "properties": {
+        "lat": {"type": "array", "items": {"type": "number"}},
+        "lon": {"type": "array", "items": {"type": "number"}},
+        "t": {"type": "array", "items": {"type": "integer"}},
+        "s": {"type": "array", "items": {"type": "integer", "description": "index into sensors[]"}},
+        "c": {"type": "array", "items": {"enum": [1, 2, 3], "description": "1 low, 2 nominal, 3 high"}},
+        "frp": {"type": "array", "items": {"type": ["number", "null"]}}
+      }
+    }
+  }
+}

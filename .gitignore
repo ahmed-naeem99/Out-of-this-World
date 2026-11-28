@@ -30,3 +30,11 @@ analysis_data/
 # misc
 .DS_Store
 *.log
+
+# pipeline / web local outputs
+data-store/
+web/public/data/
+pipeline/.venv/
+*.egg-info/
+web/test-results/
+web/playwright-report/
