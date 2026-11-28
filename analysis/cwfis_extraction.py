@@ -3,7 +3,7 @@ import os
 import sys
 
 # --- CONFIGURATION ---
-INPUT_FILENAME = "backend/NFDB_point_20240613.txt"  # Matches your file exactly
+INPUT_FILENAME = "analysis/data/raw/NFDB_point_20240613.txt"  # Matches your file exactly
 OUTPUT_FILENAME = "validation_layer_aug2025.csv"
 TARGET_START = '2025-08-10'
 TARGET_END = '2025-08-17'

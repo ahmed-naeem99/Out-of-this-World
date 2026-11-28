@@ -1,39 +1,32 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 node_modules/
-/.pnp
-.pnp.js
+venv/
+.venv/
 
-# testing
-/coverage
-
-# production
+# build / test output
 build/
+dist/
+coverage/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+# secrets and local config
+.env
+.env.*
+!.env.example
+.claude/
+
+# runtime state
+*.db
+*.db-wal
+*.db-shm
+current_bbox.txt
+
+# large public source data (see analysis/README.md for where to download)
+analysis/data/raw/
+analysis_data/
 
 # misc
 .DS_Store
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env
-fire-map-frontend/.env
-
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-venv/
-*.db
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-
-# Server state
-current_bbox.txt
-
-# Raw analysis data (large files, not source code)
-analysis_data/
+*.log
