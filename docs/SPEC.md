@@ -1,7 +1,7 @@
 # FireWatch v1 — Specification
 
-**Status: DRAFT for review (2026-11-28).** Nothing below is built yet. Section 12 lists the
-decisions that need your call before tests and code start.
+**Status: APPROVED by Ahmed (2026-11-28) and built.** Section 13 records where the build
+differs from this text and why. Section 12's open questions were answered as listed there.
 Background and evidence for every "why" is in [`AUDIT.md`](AUDIT.md).
 
 Decided with Ahmed on 2026-11-28:
@@ -350,3 +350,27 @@ then a smoke check that the published `meta.json` is < 1 h old.
 5. **Font:** do you have a Telegraf licence/web files? If not I will use a free stand-in.
 6. **Repo name:** rename `Out-of-this-World` → `firewatch`? GitHub redirects the old URL.
 7. **Co-founder:** should Mahnoor review this before M2? Their local clone needs a fresh re-clone either way.
+
+Answers (2026-11-28): 1 yes, GitHub Pages; 2 no domain access yet, so use the github.io URL;
+3–6 not specified, so the defaults above were used (MapLibre, GOES raw-only, free font, keep
+the repo name); 7 Mahnoor re-clones later.
+
+## 13. As built (2026-11-28)
+
+| Area | Spec said | Built | Why |
+|---|---|---|---|
+| Pair matching window (5.3) | Looser of the two families | **Stricter-distance family's window** (VIIRS–MODIS 3 km/3 h, VIIRS–Landsat 1 km/72 h) | Matches the original FireWatch design; "looser" would let a VIIRS pixel link to Landsat 5 km away |
+| Event span (5.3) | Components capped at 24 h | One event per connected component, **scored on its latest 24 h**; `first_seen` keeps the full history | Splitting a continuing fire daily made the bell re-announce the same fire every day |
+| Event position | FRP-weighted centroid | Location of the **strongest recent detection** | A centroid can fall off a curved fire front |
+| Heat-source mask (5.5) | ≥3 months over ≥2 years outside NFDB perimeters | **≥4 months over ≥3 years**, 1-cell dilation, from the VIIRS archive for **Canada and the US** (2012–2025); no perimeter clipping | Perimeter shapefiles were not available; the 3-year rule keeps one-season fires and overwintering fires out (tested). US archives were added after Indiana steel mills scored as Confirmed fires |
+| Weights (5.4, 6.4) | Re-tune to meet the 6.4 bar | **0.60 / 0.20 / 0.05 + penalty**. No weight set meets all three bars | See docs/VALIDATION.md. Decision needed: keep the conservative Active tier, or raise the VIIRS weight to 0.9 for 89% Active recall with 21% winter rejection |
+| Validation (6.3) | Jan–Feb independent negatives | Done: production pipeline over 2021–23 Jan–Feb AB/SK VIIRS | — |
+| WBNP report | Regenerate | **Not regenerated**; superseded by docs/VALIDATION.md | The PDF generator depends on perimeter files not in the repo |
+| Basemaps (8.1) | CARTO light/dark | **OpenFreeMap** Positron/Dark vector styles; Esri imagery | CARTO now watermarks keyless tiles ("API KEY REQUIRED") |
+| Place names | Bundled list in the browser | Computed by the pipeline (GeoNames, CC BY 4.0) and shipped in the JSON | Keeps the app bundle small |
+| Potential colour | `#f2a541` | `#e8962e` | `#f2a541` was too faint on the light basemap |
+| Font (12 Q5) | Telegraf if licensed | **Manrope** (self-hosted, OFL) | No Telegraf licence available |
+| Time ranges | 24 h … 7 days | 24 hours / 3 days / 7 days segmented control | — |
+| Raw layer filters | Tier toggles | Confidence legend only (no toggles) | Raw shows everything by definition |
+| Budgets (8.4) | App JS < 150 KB gz | 57 KB gz app + 273 KB gz MapLibre (separate chunk) | — |
+| Pipeline speed (5.3) | Replay week < 10 s | ~2 s locally (old live matcher: ~4.7 h) | — |

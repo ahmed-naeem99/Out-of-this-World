@@ -1,46 +1,81 @@
 # FireWatch
 
-Near-real-time wildfire detection and validation for Canada. FireWatch ingests raw
-thermal-anomaly detections from NASA FIRMS (VIIRS, MODIS, Landsat, GOES), clusters
-detections that agree across satellites, and scores each cluster so emergency managers
-see a short ranked list of likely fires instead of a noisy wall of pixels.
+Validated wildfire alerts for Canada from NASA satellite data, refreshed every 15 minutes.
 
-> **Status (2026-11-28): being rebuilt.** The repository was consolidated and cleaned
-> today. The v1 rebuild is specified in [`docs/SPEC.md`](docs/SPEC.md) and awaiting
-> review. Read [`docs/AUDIT.md`](docs/AUDIT.md) for what was wrong with the previous
-> version (the live NASA ingestion no longer works against the current FIRMS API).
+NASA FIRMS publishes thousands of thermal detections a day from VIIRS, MODIS, Landsat and
+GOES. Many are gas flares, plants and other hot surfaces. FireWatch clusters detections
+that agree across satellites, scores each cluster with a formula you can read, reduces the
+score at known persistent heat sources, and puts the result on a map.
+
+**Live site:** https://ahmed-naeem99.github.io/Out-of-this-World/
+
+- [How to use it](docs/QUICKSTART.md)
+- [How good the scoring is](docs/VALIDATION.md): on held-out 2021–23 data it keeps 92%
+  of confirmed fires on the map and removes 98% of known industrial heat sources
+- [Specification](docs/SPEC.md) · [2026-11-28 audit of the previous version](docs/AUDIT.md)
+
+## How it works
+
+```
+GitHub Actions, every 15 min                   GitHub Pages (static)
+ pipeline/ (Python)                             web/ (React + MapLibre)
+  1. fetch NASA FIRMS for Canada (6 products)    loads data/live/latest.json
+  2. merge into an 8-day store (`data` branch)   filters by time / tier / area in the
+  3. cluster in space and time (KD-tree)         browser, so nothing waits on a server
+  4. score + heat-source penalty
+  5. write compact JSON  ─────────────────────▶
+```
+
+No server and no database: it costs nothing to run and never has a cold start.
 
 ## Repository
 
-| Path | What it is |
+| Path | What |
 |---|---|
-| `backend/` | Current Flask API + scoring engine (demo lineage, NASA fetch stubbed out) |
-| `frontend/fire-map-frontend/` | Current React + Leaflet map |
-| `demo_data/` | Real FIRMS detections, Aug 10–17 2025 (63,103 rows) |
+| `pipeline/` | `firewatch` Python package: FIRMS client, clustering, scoring, export, CLI |
+| `web/` | Vite + React + TypeScript + MapLibre app |
+| `data/` | Aug 2025 replay week, heat-source mask, place names (see `data/README.md`) |
 | `analysis/` | Offline validation against the CWFIS National Fire Database |
-| `legacy/` | Old live-ingestion backend, reference only until the rebuild |
-| `docs/` | Audit, spec, brand manual, validation report |
+| `docs/` | Spec, audit, validation, user guide, brand manual |
+| `.github/workflows/` | `ci.yml` (tests on every PR), `deploy.yml` (15-minute data refresh + deploy) |
 
-## Run the current version locally (demo data)
+## Run it locally
+
+Needs Python 3.11+ and Node 22+.
 
 ```bash
-# backend: run these from the repo root
-python3 -m venv backend/venv && source backend/venv/bin/activate
-pip install -r backend/requirements.txt
-cp backend/.env.example backend/.env   # any key value works in demo mode
-python backend/seed_demo_data.py       # must run from the root, or the CSVs are silently skipped
-python backend/data_pipeline.py        # scores them -> 332 validated fires (AB only, see AUDIT C2)
-cd backend && python server.py         # http://127.0.0.1:5001
+# 1. pipeline
+cd pipeline
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+cd ..
+pipeline/.venv/bin/firewatch replay --out web/public/data   # Aug 2025 week, no key needed
+echo "NASA_FIRMS_API_KEY=your_key" > .env                  # free key: firms.modaps.eosdis.nasa.gov/api/map_key
+pipeline/.venv/bin/firewatch live --out web/public/data    # current data
 
-# frontend (second terminal)
-cd frontend/fire-map-frontend
-cp .env.example .env
-npm install && npm start        # http://localhost:3000
+# 2. web
+cd web
+npm install
+npm run dev            # http://localhost:5173
 ```
 
-Tests: `cd frontend/fire-map-frontend && CI=true npm test`.
+## Tests
 
-## Data sources
+```bash
+cd pipeline && .venv/bin/pytest                  # validation tests need the FIRMS archive (analysis/README.md)
+cd web && npm test                                # unit + component tests
+cd web && npm run build && npx playwright test    # end-to-end, desktop and mobile
+```
 
-- NASA FIRMS, https://firms.modaps.eosdis.nasa.gov (requires a free MAP_KEY)
-- CWFIS National Fire Database, https://cwfis.cfs.nrcan.gc.ca/datamart
+## Maintenance
+
+- **Heat-source mask:** rebuild once a year from the FIRMS country archives with
+  `firewatch mask analysis/data/raw/firms_country/*.csv` (see `analysis/README.md`).
+- **NASA key:** stored as the `NASA_FIRMS_API_KEY` repository secret. If the deploy
+  workflow fails with "Invalid MAP_KEY", replace the secret.
+- **If the deploy workflow goes red** with "Invalid day range", NASA changed its API
+  limits. Update `max_days` in `pipeline/firewatch/sensors.py`.
+
+## Data and credits
+
+NASA FIRMS (public domain) · CWFIS National Fire Database · GeoNames (CC BY 4.0) ·
+basemaps © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors · imagery © Esri.

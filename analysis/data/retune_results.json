@@ -1,0 +1,330 @@
+{
+  "base_rate_positive": 0.9827858125566257,
+  "mask_rule": {
+    "min_years": 3,
+    "min_months": 4,
+    "dilate": 1,
+    "cell_deg": 0.02
+  },
+  "penalty": 0.4,
+  "chosen_weights": {
+    "viirs": 0.6,
+    "modis": 0.2,
+    "landsat": 0.05
+  },
+  "candidates": [
+    {
+      "weights": {
+        "viirs": 0.6,
+        "modis": 0.2,
+        "landsat": 0.05
+      },
+      "test_tiers": {
+        "confirmed": {
+          "recall": 0.2845560871876661,
+          "fp_rejected": 1.0,
+          "precision": 1.0
+        },
+        "active": {
+          "recall": 0.5935287780855648,
+          "fp_rejected": 0.9986101459346769,
+          "precision": 0.9999764291312367
+        },
+        "potential": {
+          "recall": 0.9177788970032738,
+          "fp_rejected": 0.9808895066018068,
+          "precision": 0.9997904434597403
+        }
+      },
+      "winter": {
+        "events": 1454,
+        "rejected_at_active_with_mask": 0.8101788170563962,
+        "rejected_at_potential_with_mask": 0.21320495185694635,
+        "rejected_at_active_without_mask": 0.7854195323246217,
+        "rejected_at_potential_without_mask": 0.0
+      }
+    },
+    {
+      "weights": {
+        "viirs": 0.7,
+        "modis": 0.1,
+        "landsat": 0.05
+      },
+      "test_tiers": {
+        "confirmed": {
+          "recall": 0.281502700131509,
+          "fp_rejected": 1.0,
+          "precision": 1.0
+        },
+        "active": {
+          "recall": 0.5939414924871989,
+          "fp_rejected": 0.9986101459346769,
+          "precision": 0.9999764455096308
+        },
+        "potential": {
+          "recall": 0.9186008282268671,
+          "fp_rejected": 0.9774148714384989,
+          "precision": 0.9997525732383215
+        }
+      },
+      "winter": {
+        "events": 1454,
+        "rejected_at_active_with_mask": 0.7338376891334251,
+        "rejected_at_potential_with_mask": 0.21320495185694635,
+        "rejected_at_active_without_mask": 0.6980742778541953,
+        "rejected_at_potential_without_mask": 0.0
+      }
+    },
+    {
+      "weights": {
+        "viirs": 0.8,
+        "modis": 0.1,
+        "landsat": 0.05
+      },
+      "test_tiers": {
+        "confirmed": {
+          "recall": 0.5306248076331179,
+          "fp_rejected": 0.9986101459346769,
+          "precision": 0.999973634949511
+        },
+        "active": {
+          "recall": 0.695259380508688,
+          "fp_rejected": 0.9947880472550382,
+          "precision": 0.9999245465246129
+        },
+        "potential": {
+          "recall": 0.9193633005959876,
+          "fp_rejected": 0.9774148714384989,
+          "precision": 0.9997527783905493
+        }
+      },
+      "winter": {
+        "events": 1454,
+        "rejected_at_active_with_mask": 0.5825309491059147,
+        "rejected_at_potential_with_mask": 0.2111416781292985,
+        "rejected_at_active_without_mask": 0.5020632737276479,
+        "rejected_at_potential_without_mask": 0.0
+      }
+    },
+    {
+      "weights": {
+        "viirs": 0.9,
+        "modis": 0.1,
+        "landsat": 0.05
+      },
+      "test_tiers": {
+        "confirmed": {
+          "recall": 0.5620260779540558,
+          "fp_rejected": 0.9986101459346769,
+          "precision": 0.9999751079691837
+        },
+        "active": {
+          "recall": 0.8891267243067797,
+          "fp_rejected": 0.9829742876997916,
+          "precision": 0.9998072846405859
+        },
+        "potential": {
+          "recall": 0.9203810962813733,
+          "fp_rejected": 0.9774148714384989,
+          "precision": 0.9997530517109717
+        }
+      },
+      "winter": {
+        "events": 1454,
+        "rejected_at_active_with_mask": 0.21320495185694635,
+        "rejected_at_potential_with_mask": 0.21045392022008252,
+        "rejected_at_active_without_mask": 0.0,
+        "rejected_at_potential_without_mask": 0.0
+      }
+    }
+  ],
+  "variants": {
+    "original_0.60_0.20_0.05_no_penalty": {
+      "train_2015_2019": {
+        "confirmed": {
+          "recall": 0.24065660988746332,
+          "fp_rejected": 0.9954971857410881,
+          "precision": 0.9994544338614717
+        },
+        "active": {
+          "recall": 0.5406741253229408,
+          "fp_rejected": 0.800750469043152,
+          "precision": 0.989363087308821
+        },
+        "potential": {
+          "recall": 0.9383511406927355,
+          "fp_rejected": 0.01594746716697936,
+          "precision": 0.9703132251893275
+        }
+      },
+      "test_2021_2023": {
+        "confirmed": {
+          "recall": 0.28969053415036794,
+          "fp_rejected": 0.995135510771369,
+          "precision": 0.9998309995171415
+        },
+        "active": {
+          "recall": 0.6052246845183133,
+          "fp_rejected": 0.7512161223071577,
+          "precision": 0.9958793027043514
+        },
+        "potential": {
+          "recall": 0.9379599317272448,
+          "fp_rejected": 0.0118137595552467,
+          "precision": 0.9895062320583873
+        }
+      }
+    },
+    "deployed_0.90_0.10_0.10_no_penalty": {
+      "train_2015_2019": {
+        "confirmed": {
+          "recall": 0.4925012041861891,
+          "fp_rejected": 0.8022514071294559,
+          "precision": 0.9884216539238949
+        },
+        "active": {
+          "recall": 0.9006601129745588,
+          "fp_rejected": 0.0174484052532833,
+          "precision": 0.969154926259247
+        },
+        "potential": {
+          "recall": 0.9389203923457548,
+          "fp_rejected": 0.01594746716697936,
+          "precision": 0.9703306897761085
+        }
+      },
+      "test_2021_2023": {
+        "confirmed": {
+          "recall": 0.5749391421136574,
+          "fp_rejected": 0.7515635858234886,
+          "precision": 0.9956692126446877
+        },
+        "active": {
+          "recall": 0.9119729147429978,
+          "fp_rejected": 0.013551077136900626,
+          "precision": 0.9892291991516904
+        },
+        "potential": {
+          "recall": 0.9386174767061194,
+          "fp_rejected": 0.011466296038915913,
+          "precision": 0.9895098577839068
+        }
+      }
+    },
+    "original_weights_with_penalty": {
+      "train_2015_2019": {
+        "confirmed": {
+          "recall": 0.23937032009458334,
+          "fp_rejected": 1.0,
+          "precision": 1.0
+        },
+        "active": {
+          "recall": 0.5365689451328983,
+          "fp_rejected": 0.998874296435272,
+          "precision": 0.9999387973682868
+        },
+        "potential": {
+          "recall": 0.927995139466655,
+          "fp_rejected": 0.9808630393996247,
+          "precision": 0.9993987373484317
+        }
+      },
+      "test_2021_2023": {
+        "confirmed": {
+          "recall": 0.2845560871876661,
+          "fp_rejected": 1.0,
+          "precision": 1.0
+        },
+        "active": {
+          "recall": 0.5935287780855648,
+          "fp_rejected": 0.9986101459346769,
+          "precision": 0.9999764291312367
+        },
+        "potential": {
+          "recall": 0.9177788970032738,
+          "fp_rejected": 0.9808895066018068,
+          "precision": 0.9997904434597403
+        }
+      }
+    },
+    "max_recall_with_penalty": {
+      "train_2015_2019": {
+        "confirmed": {
+          "recall": 0.4627304374480011,
+          "fp_rejected": 0.9994371482176361,
+          "precision": 0.9999645146790944
+        },
+        "active": {
+          "recall": 0.8896855979331786,
+          "fp_rejected": 0.9833020637898686,
+          "precision": 0.9994527488609183
+        },
+        "potential": {
+          "recall": 0.9273492577834216,
+          "fp_rejected": 0.9780487804878049,
+          "precision": 0.9993098973693524
+        }
+      },
+      "test_2021_2023": {
+        "confirmed": {
+          "recall": 0.5424571196731861,
+          "fp_rejected": 0.9986101459346769,
+          "precision": 0.9999742100206964
+        },
+        "active": {
+          "recall": 0.8889938162791349,
+          "fp_rejected": 0.9829742876997916,
+          "precision": 0.9998072558344445
+        },
+        "potential": {
+          "recall": 0.9189296007163044,
+          "fp_rejected": 0.9774148714384989,
+          "precision": 0.999752661740196
+        }
+      }
+    },
+    "shipped_with_penalty": {
+      "train_2015_2019": {
+        "confirmed": {
+          "recall": 0.23937032009458334,
+          "fp_rejected": 1.0,
+          "precision": 1.0
+        },
+        "active": {
+          "recall": 0.5365689451328983,
+          "fp_rejected": 0.998874296435272,
+          "precision": 0.9999387973682868
+        },
+        "potential": {
+          "recall": 0.927995139466655,
+          "fp_rejected": 0.9808630393996247,
+          "precision": 0.9993987373484317
+        }
+      },
+      "test_2021_2023": {
+        "confirmed": {
+          "recall": 0.2845560871876661,
+          "fp_rejected": 1.0,
+          "precision": 1.0
+        },
+        "active": {
+          "recall": 0.5935287780855648,
+          "fp_rejected": 0.9986101459346769,
+          "precision": 0.9999764291312367
+        },
+        "potential": {
+          "recall": 0.9177788970032738,
+          "fp_rejected": 0.9808895066018068,
+          "precision": 0.9997904434597403
+        }
+      }
+    }
+  },
+  "winter_negatives_test": {
+    "events": 1454,
+    "rejected_at_active_with_mask": 0.8101788170563962,
+    "rejected_at_potential_with_mask": 0.21320495185694635,
+    "rejected_at_active_without_mask": 0.7854195323246217,
+    "rejected_at_potential_without_mask": 0.0
+  }
+}

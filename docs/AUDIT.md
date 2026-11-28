@@ -1,5 +1,8 @@
 # FireWatch — Audit (2026-11-28)
 
+> Snapshot of the system **before** the v1 rebuild. Every finding in §§ 2–5 is addressed in
+> v1 (see SPEC § 13 and docs/VALIDATION.md); the key rotation in § 1 was done by Ahmed.
+
 State of the project before the rebuild: what exists, what is broken, and what the
 validation numbers actually support. Every finding below was reproduced, not inferred,
 unless it is marked *(from code reading)*.
