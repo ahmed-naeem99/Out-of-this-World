@@ -11,7 +11,9 @@ import numpy as np
 import pandas as pd
 
 from .events import build_events
+from .geometry import describe_event
 from .places import Places
+from .records import Records
 from .sensors import SENSOR_IDS
 from .static_mask import StaticMask
 
@@ -37,6 +39,7 @@ def build_payload(
     days: float,
     weights: dict | None = None,
     places: Places | None = None,
+    records: Records | None = None,
 ) -> dict:
     df = df.sort_values(["t", "sensor", "lat", "lon"]).reset_index(drop=True)
     t0 = int(now - days * 86400)
@@ -51,6 +54,10 @@ def build_payload(
         "s": [SENSOR_IDS.index(s) for s in df["sensor"]],
         "c": [3 if c >= 1.0 else 2 if c >= 0.7 else 1 for c in conf],
         "frp": [_num(v) for v in df["frp"]],
+        # pixel footprint (km): the satellite pixel's real-world size, for true-size drawing
+        "px": [
+            round(float(np.sqrt(a * b)), 2) for a, b in zip(df["scan"], df["track"], strict=True)
+        ],
     }
     ev = {
         k: []
@@ -105,6 +112,12 @@ def build_payload(
             "overpasses": b["viirs_overpasses"],
             "detections": e["det_index"],
         }
+        shape = describe_event(df.iloc[e["det_index"]])
+        shape["series"] = [[int((t - t0) // 60), n, f, a] for t, n, f, a in shape["series"]]
+        entry = breakdown[e["id"]]
+        entry["shape"] = shape
+        entry["nearby"] = places.nearby(e["lat"], e["lon"], k=3) if places else []
+        entry["record"] = records.match(e["lat"], e["lon"], e["first_seen"]) if records else None
     return {
         "version": 1,
         "mode": mode,
