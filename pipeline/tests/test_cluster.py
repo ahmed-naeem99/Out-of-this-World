@@ -156,5 +156,7 @@ def test_dense_cluster_is_fast():
     df = frame(*rows)
     start = time.perf_counter()
     labels = cluster(df)
-    assert time.perf_counter() - start < 5
+    # guards against quadratic blow-up (which takes minutes), not exact speed: shared CI
+    # runners vary ~3x, and a 5 s budget failed at 5.2 s on a busy runner
+    assert time.perf_counter() - start < 20
     assert (labels >= 0).all()
