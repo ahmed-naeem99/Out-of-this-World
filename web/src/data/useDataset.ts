@@ -35,13 +35,15 @@ export function useDataset(source: Source) {
   // Live: poll the tiny meta file; download the data only when a new run has been published.
   useEffect(() => {
     if (source !== 'live') return;
+    let alive = true; // a refresh still in flight when the user switches away must not land
     const tick = async () => {
       try {
         const latest = await latestGeneratedAt();
+        if (!alive) return;
         setCheckedAt(Date.now());
         if (current.current && current.current !== latest) {
           const data = await loadSource('live', { fresh: true });
-          setState({ status: 'ready', data });
+          if (alive) setState({ status: 'ready', data });
         }
       } catch {
         /* offline: keep what we have; the status pill shows its age */
@@ -51,12 +53,16 @@ export function useDataset(source: Source) {
     const onFocus = () => document.visibilityState === 'visible' && tick();
     document.addEventListener('visibilitychange', onFocus);
     return () => {
+      alive = false;
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', onFocus);
     };
   }, [source]);
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
+  // On the render where `source` changes, state still holds the previous source until the
+  // effect runs: never present that as the new source.
+  if (state.data && sourceOf(state.data) !== source) return { status: 'loading' as const, data: null, retry, checkedAt };
   return { ...state, retry, checkedAt };
 }
 
