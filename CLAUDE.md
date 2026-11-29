@@ -12,7 +12,7 @@ Live: https://ahmed-naeem99.github.io/Out-of-this-World/
 
 ## Read first
 `docs/SPEC.md` (v1 approved; § 13 deviations; § 14 v1.1) · `docs/VALIDATION.md` (what the
-score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERATIONS.md` (refresh triggers, maintenance, adding a past fire) · `README.md`.
+score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERATIONS.md` (refresh triggers, maintenance, adding a past fire) · `docs/V2_PLAN.md` (audit + v2 milestones, decisions) · `README.md`.
 
 ## Architecture
 - `pipeline/` Python package `firewatch` runs in GitHub Actions every 15 min (`deploy.yml`):
