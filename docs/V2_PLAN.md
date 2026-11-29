@@ -55,7 +55,11 @@ Done on 2026-11-29:
   no longer starts behind it.
 
 ### Milestone 1: Accounts and email alerts (about 4–5 days)
-Your one-time-code idea.
+Your one-time-code idea. Technical design: `docs/M1_DESIGN.md`.
+
+Status (2026-11-29): code complete on branch `m1-alerts`, with pipeline, database
+migration, web UI and tests. It waits on the Supabase project and Resend key (setup in
+`docs/OPERATIONS.md`) and a live end-to-end test to the owner's address.
 
 - **Sign in with email:** type your email, get a 6-digit code, done. No passwords.
 - **Saved places:** a province, a drawn box, or a radius around a point ("50 km around my

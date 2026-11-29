@@ -597,3 +597,41 @@ label.tier-row:hover { background: var(--mist); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- email alerts (M1) ---------- */
+.alerts-menu { position: relative; }
+.alerts-pop { width: 360px; }
+.stack { display: grid; gap: 8px; }
+.stack > label, .point-grid label { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); }
+.point-grid label { display: grid; gap: 3px; }
+.field { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--paper); color: var(--ink); }
+.field:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 0; }
+.code-field { font-size: 1.4rem; letter-spacing: 0.35em; text-align: center; font-weight: 750; }
+.fine { margin: 0; font-size: 0.74rem; color: var(--ink-2); }
+.stack .muted { margin: 0; font-size: 0.86rem; }
+.form-error { margin: 6px 0 0; color: var(--ember); font-size: 0.82rem; font-weight: 650; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.plain { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
+.plain legend { padding: 0; margin-bottom: 4px; font-size: 0.8rem; font-weight: 700; color: var(--ink-2); }
+.choice { display: flex; align-items: flex-start; gap: 8px; font-size: 0.86rem; cursor: pointer; }
+.choice input { margin-top: 3px; accent-color: var(--soot); }
+.choice input:disabled + span { color: var(--ash); }
+.point-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.point-grid label:nth-child(3) { grid-column: 1; }
+.point-grid .btn { align-self: end; }
+.point-grid .form-error { grid-column: 1 / -1; }
+.place-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
+.place-list li div { display: grid; gap: 1px; min-width: 0; }
+.place-list li span { font-size: 0.78rem; color: var(--ink-2); }
+.add-place { padding-top: 8px; border-top: 1px solid var(--line); }
+.account-foot { display: grid; gap: 4px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.8rem; }
+.btn.danger { background: var(--soot); border-color: var(--soot); color: var(--sand); } /* destructive, but red is for fires */
+.btn:disabled { opacity: 0.55; cursor: default; }
+.toast {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 30;
+  display: flex; align-items: center; gap: 10px; max-width: min(520px, calc(100% - 32px));
+  padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--soot); color: var(--sand); box-shadow: var(--shadow); font-size: 0.88rem;
+}
+.toast p { margin: 0; }
+.toast .btn.quiet { color: var(--sand); }
+@media (max-width: 720px) { .alerts-pop { position: fixed; left: 10px; right: 10px; width: auto; top: 60px; } }
