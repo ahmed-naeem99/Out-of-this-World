@@ -40,7 +40,7 @@ jobs:
             echo "No data branch yet; starting a fresh store."
           fi
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
