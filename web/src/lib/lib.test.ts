@@ -225,3 +225,10 @@ describe('url state', () => {
     expect(encodeState(DEFAULT_STATE)).toBe('');
   });
 });
+
+describe('formatUtcShort', () => {
+  it('keeps the month and drops the year', async () => {
+    const { formatUtcShort } = await import('./time');
+    expect(formatUtcShort(Date.UTC(2016, 4, 7, 9, 35))).toBe('May 7, 09:35');
+  });
+});

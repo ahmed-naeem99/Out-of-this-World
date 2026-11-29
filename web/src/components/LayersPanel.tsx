@@ -43,11 +43,12 @@ export function LayersPanel({ mode }: { mode: Mode }) {
 
   return (
     <div className="layers" ref={ref}>
-      <button className="mc-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className="mc-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={active ? `Layers (${active} on)` : 'Layers'} onClick={() => setOpen(!open)}>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
         </svg>
-        <span>Layers{active ? ` (${active})` : ''}</span>
+        <span>Layers</span>
+        {active > 0 && <span className="mc-count" aria-hidden="true">{active}</span>}
       </button>
       {open && (
         <div className="popover layers-pop" role="dialog" aria-label="Map layers">
@@ -59,11 +60,11 @@ export function LayersPanel({ mode }: { mode: Mode }) {
               return (
                 <li key={o}>
                   <label className={`layer-row ${unavailable ? 'is-off' : ''}`}>
-                    <input type="checkbox" checked={overlays.includes(o) && !unavailable} disabled={unavailable} onChange={() => toggleOverlay(o)} />
                     <span>
                       {info.label}
                       <small>{unavailable ? 'Live only: not available for past fires' : info.detail}</small>
                     </span>
+                    <input type="checkbox" role="switch" className="toggle" checked={overlays.includes(o) && !unavailable} disabled={unavailable} onChange={() => toggleOverlay(o)} />
                   </label>
                   {o === 'smoke' && overlays.includes('smoke') && !unavailable && (
                     <div className="smoke-time">

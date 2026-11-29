@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Layer } from '../data/types';
 import { CONF } from '../lib/labels';
 import { AGE_STOPS } from '../lib/mapgeo';
@@ -7,6 +8,7 @@ export function LayerSwitch({ layer }: { layer: Layer }) {
   const setLayer = useApp((s) => s.setLayer);
   return (
     <div className="switch" role="radiogroup" aria-label="Map layer">
+      <span className="seg-thumb" aria-hidden="true" style={{ '--i': layer === 'raw' ? 1 : 0, '--n': 2 } as CSSProperties} />
       <label className="sw">
         <input type="radio" name="layer" aria-label="Validated fires" checked={layer === 'validated'} onChange={() => setLayer('validated')} />
         <span><span className="long">Validated fires</span><span className="short">Validated</span></span>

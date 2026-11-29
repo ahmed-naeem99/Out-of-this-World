@@ -87,11 +87,11 @@ test('map layers turn on and are shareable', async ({ page }) => {
   const smoke = page.waitForRequest((r) => r.url().includes('geo.weather.gc.ca') && r.url().includes('WildfireSmokePlume'));
   await page.goto('./');
   await page.getByRole('button', { name: /^Layers/ }).click();
-  await page.getByRole('checkbox', { name: /Smoke forecast/ }).check();
+  await page.getByRole('switch', { name: /Smoke forecast/ }).check();
   await smoke;
-  await page.getByRole('checkbox', { name: /Wind/ }).check();
+  await page.getByRole('switch', { name: /Wind/ }).check();
   await expect(page).toHaveURL(/layers=smoke,wind/);
-  await expect(page.getByRole('button', { name: 'Layers (2)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Layers (2 on)' })).toBeVisible();
 });
 
 test('region preset narrows the count and is shareable', async ({ page }) => {

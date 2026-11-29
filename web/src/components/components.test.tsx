@@ -288,17 +288,44 @@ describe('Timeline', () => {
     expect(useApp.getState().cursor).toBeNull();
     vi.useRealTimers();
   });
+
+  it('draws a playhead at the time shown', () => {
+    useApp.getState().setCursor(since + (until - since) / 4);
+    const { container } = render(<Timeline items={items} since={since} until={until} />);
+    const head = container.querySelector('.tl-head') as HTMLElement;
+    expect(head.style.left).toBe('25%');
+  });
+
+  it('reads out the time and detection count under the pointer', () => {
+    const { container } = render(<Timeline items={items} since={since} until={until} />);
+    const track = container.querySelector('.tl-track') as HTMLElement;
+    track.getBoundingClientRect = () => ({ left: 0, width: 720, top: 0, height: 30, right: 720, bottom: 30, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerMove(track, { clientX: 715 });
+    expect(screen.getByRole('status', { name: 'Time under pointer' })).toHaveTextContent(/^Aug 16, \d\d:\d\d1 detection$/);
+    fireEvent.pointerLeave(track);
+    expect(screen.queryByRole('status', { name: 'Time under pointer' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Segmented controls', () => {
+  it('slide a thumb to the chosen time range', async () => {
+    const { container } = render(<AnalyticsPanel counts={{ 1: 0, 2: 0, 3: 0 }} shown={0} spark={[]} unit="fires" />);
+    const thumb = () => (container.querySelector('.segmented .seg-thumb') as HTMLElement).style.getPropertyValue('--i');
+    expect(thumb()).toBe('4');
+    await userEvent.click(screen.getByRole('radio', { name: '24 hours' }));
+    expect(thumb()).toBe('2');
+  });
 });
 
 describe('LayersPanel', () => {
   it('turns map layers on and off and keeps them in the URL', async () => {
     render(<LayersPanel mode="live" />);
     await userEvent.click(screen.getByRole('button', { name: /Layers/ }));
-    await userEvent.click(screen.getByRole('checkbox', { name: /Smoke forecast/ }));
-    await userEvent.click(screen.getByRole('checkbox', { name: /Wind/ }));
+    await userEvent.click(screen.getByRole('switch', { name: /Smoke forecast/ }));
+    await userEvent.click(screen.getByRole('switch', { name: /Wind/ }));
     expect(useApp.getState().overlays).toEqual(['smoke', 'wind']);
     expect(window.location.search).toContain('layers=smoke,wind');
-    expect(screen.getByRole('button', { name: /Layers \(2\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Layers (2 on)' })).toBeInTheDocument();
   });
 
   it('steps the smoke forecast hours', async () => {
@@ -313,9 +340,9 @@ describe('LayersPanel', () => {
   it('disables live-only layers for past fires', async () => {
     render(<LayersPanel mode="replay" />);
     await userEvent.click(screen.getByRole('button', { name: /Layers/ }));
-    expect(screen.getByRole('checkbox', { name: /Smoke forecast/ })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: /Satellite imagery/ })).toBeEnabled();
-    expect(screen.getByRole('checkbox', { name: /Wind/ })).toBeEnabled();
+    expect(screen.getByRole('switch', { name: /Smoke forecast/ })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: /Satellite imagery/ })).toBeEnabled();
+    expect(screen.getByRole('switch', { name: /Wind/ })).toBeEnabled();
   });
 });
 
