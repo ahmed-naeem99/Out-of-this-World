@@ -68,7 +68,7 @@ jobs:
             commit-tree "$tree" -m "Detection store $(date -u +%Y-%m-%dT%H:%MZ)")
           git push --quiet --force origin "$commit:refs/heads/data"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
