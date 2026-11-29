@@ -40,6 +40,9 @@ score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERAT
   validated 6 h scoring units (`cluster(df, continuity=False)`). Don't score merged events:
   it fails the winter false-positive regression test.
 - GitHub's schedule is unreliable. The external cron-job.org trigger is documented in OPERATIONS.md.
+- Python deps are pinned in `pipeline/requirements*.txt` (CI installs those; ranges live in
+  pyproject.toml). State files beside the store (`wind.json`, `sensors.json`) persist via the
+  `data` branch: anything written to the store folder survives between runs.
 - pandas 3 datetimes may not be ns: use `detections.to_epoch_seconds`, never `astype(int64)//1e9`.
 
 ## Conventions

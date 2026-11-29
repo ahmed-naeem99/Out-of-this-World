@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: false, // keep debugging maps off the public site
     chunkSizeWarningLimit: 1100,
     rolldownOptions: {
       output: {

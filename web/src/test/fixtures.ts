@@ -63,6 +63,7 @@ export function payload(overrides: Partial<Payload> = {}): Payload {
       c: [3, 3, 2, 3, 1, 2],
       frp: [120.5, 30, 8, 2.1, null, 40],
       px: [0.39, 1.1, 0.41, 0.4, 0.38, 2],
+      m: [0, 0, 0, 1, 0, 0],
     },
     ...overrides,
   };
@@ -78,6 +79,7 @@ export function meta(overrides: Partial<Meta> = {}): Meta {
     sensors: [
       { id: 'VIIRS_NOAA20_NRT', label: 'VIIRS NOAA-20', status: 'ok', rows: 100, latest_detection: '2025-08-17T21:00:00Z', error: null },
       { id: 'MODIS_NRT', label: 'MODIS Terra/Aqua', status: 'down', rows: 0, latest_detection: null, error: 'HTTP 500' },
+      { id: 'VIIRS_SNPP_NRT', label: 'VIIRS S-NPP', status: 'offline', rows: 0, latest_detection: null, error: null },
     ],
     events: 4,
     ...overrides,

@@ -26,21 +26,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Restore the rolling detection store
+      # data-store/ holds the 8-day detection store plus state files (wind cache, sensor
+      # last-seen times). Every file in it is restored from, and saved back to, `data`.
+      - name: Restore the rolling detection store and state
         run: |
           mkdir -p data-store
           if git fetch --quiet --depth=1 origin data; then
-            git show FETCH_HEAD:detections.csv.gz > data-store/detections.csv.gz || rm -f data-store/detections.csv.gz
+            for f in $(git ls-tree --name-only FETCH_HEAD); do
+              [ "$f" = meta.json ] || git show "FETCH_HEAD:$f" > "data-store/$f"
+            done
+            ls -la data-store
           else
             echo "No data branch yet; starting a fresh store."
           fi
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
-          cache-dependency-path: pipeline/pyproject.toml
-      - run: pip install ./pipeline
+          cache-dependency-path: pipeline/requirements*.txt
+      - run: pip install -r pipeline/requirements.txt ./pipeline
 
       - name: Fetch and score live data
         env:
@@ -50,11 +55,15 @@ jobs:
       - name: Score the historic replays
         run: firewatch replay --out web/public/data
 
-      - name: Save the store (single orphan commit on `data`)
+      - name: Save the store and state (single orphan commit on `data`)
         run: |
-          blob_store=$(git hash-object -w data-store/detections.csv.gz)
-          blob_meta=$(git hash-object -w web/public/data/live/meta.json)
-          tree=$(printf '100644 blob %s\tdetections.csv.gz\n100644 blob %s\tmeta.json\n' "$blob_store" "$blob_meta" | git mktree)
+          tree=$(
+            { for f in data-store/*; do
+                printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "$(basename "$f")"
+              done
+              printf '100644 blob %s\tmeta.json\n' "$(git hash-object -w web/public/data/live/meta.json)"
+            } | git mktree
+          )
           commit=$(git -c user.name="firewatch-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit-tree "$tree" -m "Detection store $(date -u +%Y-%m-%dT%H:%MZ)")
           git push --quiet --force origin "$commit:refs/heads/data"

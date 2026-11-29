@@ -42,6 +42,18 @@ look at. Keep it free, static-first and explainable.
 ### Milestone 0: Hardening (about 1 day)
 Findings 2, 5, 7, 9 and 10.
 
+Done on 2026-11-29:
+- Pinned Python versions, with Dependabot for pip, npm and actions. CI now runs Python 3.14.
+- Raw view fades detections inside the heat-source mask (`raw.m` in the payload) and
+  explains it in the legend.
+- Feeds silent for 7+ days are reported "No data for 7+ days" (`sensors.json` state).
+- Source maps are no longer published.
+- The map component is split into `web/src/map/{style,overlays,geojson}.ts`.
+- **Found during M0:** the 3-hour wind cache was never saved between CI runs, so every run
+  refetched the wind grid. Fixed by saving the whole store folder on the `data` branch.
+- Layout fixes: the legend no longer sits under the left panel, and the replay banner
+  no longer starts behind it.
+
 ### Milestone 1: Accounts and email alerts (about 4–5 days)
 Your one-time-code idea.
 

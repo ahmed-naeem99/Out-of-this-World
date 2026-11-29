@@ -32,6 +32,21 @@ the first hours after launch. A free external cron fixes this:
 The deploy workflow has `concurrency: deploy`, so overlapping triggers queue rather than
 collide.
 
+### What the `data` branch holds
+
+Each run restores every file on the orphan `data` branch into `data-store/` and saves the
+folder back as one commit:
+
+| File | What it is |
+|---|---|
+| `detections.csv.gz` | the rolling 8-day detection store |
+| `wind.json` | the wind grid, refreshed at most every 3 hours (Open-Meteo free tier) |
+| `sensors.json` | when each satellite feed last delivered a Canadian detection |
+| `meta.json` | a copy of the last run's metadata, for inspection |
+
+A feed with no detections for 7 days shows as "No data for 7+ days" in the status pill
+(for example VIIRS S-NPP since 2026-11-02). That means NASA, not FireWatch.
+
 ### Is it working?
 
 - The status pill shows "Live, Updated N min ago". It turns to **Data delayed** after 3 hours.
@@ -42,6 +57,16 @@ collide.
 
 `NASA_FIRMS_API_KEY` (repository secret). Locally, put it in a root `.env` (git-ignored).
 "Invalid MAP_KEY" in a failed run means the secret needs replacing.
+
+## Dependencies
+
+- `pipeline/requirements.txt` and `requirements-dev.txt` pin exact versions. CI and the
+  scheduled deploy install those, so a new upstream release never changes the live site
+  by itself. `pyproject.toml` keeps the version ranges.
+- Dependabot (`.github/dependabot.yml`) opens upgrade PRs every Monday for Python, npm and
+  GitHub Actions. Merge one only when CI is green.
+- To refresh the pins by hand: upgrade in `pipeline/.venv`, run the tests, then write the
+  new versions into the requirements files.
 
 ## Yearly maintenance
 

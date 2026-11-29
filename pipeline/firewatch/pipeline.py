@@ -24,13 +24,40 @@ STORE_DAYS = 8
 FETCH_DAYS = 2
 WIND_MAX_AGE_S = 3 * 3600  # Open-Meteo free tier: refresh the wind field at most every 3 h
 ALGORITHM_VERSION = "2.1.0"
+OFFLINE_AFTER_S = 7 * 86400  # a feed with no Canadian detections this long is reported offline
 
 
-def _sensor_status(df: pd.DataFrame, statuses: dict[str, tuple[str, str | None]]) -> list[dict]:
+def update_sensor_state(path: Path, store: pd.DataFrame, now: int) -> dict:
+    """Remember when each feed last delivered a detection (the store keeps only 8 days).
+    `since` is when we started watching, so a fresh deployment never reports a feed offline."""
+    path = Path(path)
+    state = json.loads(path.read_text()) if path.exists() else {}
+    for s in SENSOR_IDS:
+        entry = state.setdefault(s, {"last_seen": None, "since": now})
+        rows = store[store.sensor == s]
+        if len(rows):
+            latest = int(rows.t.max())
+            entry["last_seen"] = max(entry["last_seen"] or 0, latest)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state, separators=(",", ":"), sort_keys=True))
+    return state
+
+
+def _sensor_status(
+    df: pd.DataFrame,
+    statuses: dict[str, tuple[str, str | None]],
+    state: dict | None = None,
+    now: int | None = None,
+) -> list[dict]:
     out = []
     for s in SENSOR_IDS:
         rows = df[df.sensor == s]
         status, error = statuses.get(s, ("ok" if len(rows) else "empty", None))
+        if state and now is not None and status != "down" and not len(rows):
+            entry = state.get(s, {})
+            quiet_since = entry.get("last_seen") or entry.get("since", now)
+            if now - quiet_since >= OFFLINE_AFTER_S:
+                status = "offline"
         out.append(
             {
                 "id": s,
@@ -102,9 +129,11 @@ def run_live(
     D.save(store, store_path)
 
     statuses = {r.sensor: (r.status, r.error) for r in results}
+    # state files sit beside the store: CI persists that whole folder on the `data` branch
+    state = update_sensor_state(Path(store_path).parent / "sensors.json", store, now)
     payload = build_payload(store, mask, now=now, mode="live", days=STORE_DAYS, places=places)
     extra = {"events": len(payload["events"]["id"])}
-    meta = _meta("live", now, STORE_DAYS, _sensor_status(store, statuses), extra)
+    meta = _meta("live", now, STORE_DAYS, _sensor_status(store, statuses, state, now), extra)
     write_json(out_dir / "live" / "latest.json", payload)
     write_json(out_dir / "live" / "meta.json", meta)
     wind = refresh_wind(Path(store_path).parent / "wind.json", now, wind_fetch)

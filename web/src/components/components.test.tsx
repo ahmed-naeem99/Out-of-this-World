@@ -12,6 +12,7 @@ import { StatusPill } from './StatusPill';
 import { LayersPanel } from './LayersPanel';
 import { PastFires } from './PastFires';
 import { Timeline } from './Timeline';
+import { Legend } from './Chrome';
 import { clearCache } from '../data/load';
 
 const NOW = Date.parse('2025-08-17T23:59:59Z');
@@ -227,6 +228,26 @@ describe('StatusPill', () => {
     const dialog = screen.getByRole('dialog', { name: 'Satellite feeds' });
     expect(within(dialog).getByText('MODIS Terra/Aqua')).toBeInTheDocument();
     expect(within(dialog).getByText('Not responding')).toBeInTheDocument();
+    expect(within(dialog).getByText('No data for 7+ days')).toBeInTheDocument();
+  });
+
+  it('a feed that is offline at NASA does not make the data look delayed', () => {
+    render(<StatusPill mode="live" meta={meta({ mode: 'live', generated_at: '2025-08-17T23:53:59Z' })} now={NOW} />);
+    expect(screen.getByRole('button', { name: /Live/ })).toBeInTheDocument();
+  });
+});
+
+describe('Legend', () => {
+  it('explains faded heat sources on the raw layer', () => {
+    render(<Legend layer="raw" />);
+    const legend = screen.getByLabelText('Map legend');
+    expect(within(legend).getByText('Faded: known heat source')).toBeInTheDocument();
+    expect(within(legend).queryByText('Confirmed')).not.toBeInTheDocument();
+  });
+
+  it('shows fire tiers on the validated layer', () => {
+    render(<Legend layer="validated" />);
+    expect(screen.getByText('Confirmed')).toBeInTheDocument();
   });
 });
 

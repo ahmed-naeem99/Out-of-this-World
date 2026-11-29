@@ -173,6 +173,7 @@ button, input, select { font: inherit; color: inherit; }
 .feed-state { text-align: right; }
 .feed.is-down .feed-state { color: var(--ember); font-weight: 700; }
 .feed.is-empty .feed-state { color: var(--ink-2); }
+.feed.is-offline .feed-state { color: var(--ink-2); font-style: italic; }
 .feed-latest { grid-column: 1 / -1; color: var(--ink-2); font-size: 0.78rem; }
 
 .chip {
@@ -214,7 +215,7 @@ button, input, select { font: inherit; color: inherit; }
   top: 16px;
   left: 16px;
   width: 400px;
-  max-height: calc(100% - 84px);
+  max-height: calc(100% - 118px); /* leave room for the two-row legend below */
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -300,10 +301,9 @@ label.tier-row:hover { background: var(--mist); }
 
 .banner {
   position: absolute;
-  left: 50%;
+  left: 432px; /* start right of the 400px left rail */
   top: 16px;
-  transform: translateX(-50%);
-  max-width: min(640px, calc(100% - 760px));
+  max-width: min(640px, calc(100% - 552px));
   min-width: 300px;
   display: flex;
   align-items: center;
@@ -405,12 +405,12 @@ label.tier-row:hover { background: var(--mist); }
 }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .lg-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.lg-faded { opacity: 0.3; }
 .lg-dot.t3 { background: var(--ember); }
 .lg-dot.t2 { background: var(--flame); }
 .lg-dot.t1 { background: var(--amber); }
 .lg-dot.persistent { background: var(--ash); border-color: #3a302e; }
 .maplibregl-ctrl-attrib { font-size: 0.7rem; }
-.theme-raw .legend { display: none; }
 
 /* ---------- navbar: past fires ---------- */
 .past { position: relative; }
@@ -509,7 +509,7 @@ label.tier-row:hover { background: var(--mist); }
 @media (max-width: 1180px) {
   .banner .long { display: none; }
   .banner .short { display: inline; }
-  .banner { min-width: 0; max-width: calc(100% - 760px); }
+  .banner { min-width: 0; max-width: calc(100% - 552px); }
 }
 @media (max-width: 900px) {
   .tagline, .status-sub { display: none; }

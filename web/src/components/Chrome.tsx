@@ -1,4 +1,5 @@
 import type { Layer } from '../data/types';
+import { CONF } from '../lib/labels';
 import { AGE_STOPS } from '../lib/mapgeo';
 import { useApp } from '../state/store';
 
@@ -21,7 +22,15 @@ export function LayerSwitch({ layer }: { layer: Layer }) {
 const AGE_GRADIENT = `linear-gradient(90deg, ${AGE_STOPS.slice(0, 5).map(([, c]) => c).join(', ')})`;
 
 export function Legend({ layer }: { layer: Layer }) {
-  if (layer === 'raw') return null;
+  // raw colours are listed in the left panel; the legend only explains the faded dots
+  if (layer === 'raw')
+    return (
+      <div className="legend" aria-label="Map legend">
+        <span title="Detections at gas flares, plants and mines that satellites see year after year">
+          <i className="lg-dot lg-faded" style={{ background: CONF[3].color }} />Faded: known heat source
+        </span>
+      </div>
+    );
   return (
     <div className="legend" aria-label="Map legend">
       <span><i className="lg-dot t3" />Confirmed</span>
