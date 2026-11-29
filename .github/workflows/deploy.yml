@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # data-store/ holds the 8-day detection store plus state files (wind cache, sensor
       # last-seen times). Every file in it is restored from, and saved back to, `data`.
