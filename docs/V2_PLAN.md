@@ -115,6 +115,15 @@ needs either your co-founder's domain or a cheap new one (about $12/year).
 
 ---
 
+### Planned upgrades (outside the milestones)
+
+Dependabot no longer proposes these as major upgrades on its own (`.github/dependabot.yml`).
+
+| Upgrade | Why it's not automatic | Plan |
+|---|---|---|
+| **React 18 → 19** (react, react-dom, types) | Must move as one; types changed (`ref` as a prop, stricter JSX namespace); Zustand and Testing Library need compatible versions | One branch: bump all four plus `@testing-library/react`, fix type errors, run unit + e2e. About half a day. Do it before M1, so the sign-in UI is written once on 19. |
+| **TypeScript 5.9 → 7** | TS 7 is the native (Go) compiler. `typescript-eslint` 8 doesn't accept it yet (`npm ci` fails with ERESOLVE) | Wait for a `typescript-eslint` release that supports TS 7, then bump both together. Check monthly. |
+
 ## Part 3: Decisions (Ahmed, 2026-11-29)
 
 1. **Domain for email alerts:** wait for the co-founder's domain. Milestone 1 is built and
