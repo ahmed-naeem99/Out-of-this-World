@@ -1,21 +1,6 @@
-import type { Layer, Mode } from '../data/types';
+import type { Layer } from '../data/types';
+import { AGE_STOPS } from '../lib/mapgeo';
 import { useApp } from '../state/store';
-
-export function ModeSwitch({ mode }: { mode: Mode }) {
-  const setMode = useApp((s) => s.setMode);
-  return (
-    <div className="switch" role="radiogroup" aria-label="Data source">
-      <label className="sw">
-        <input type="radio" name="mode" checked={mode === 'live'} onChange={() => setMode('live')} />
-        <span>Live</span>
-      </label>
-      <label className="sw">
-        <input type="radio" name="mode" aria-label="Aug 2025 replay" checked={mode === 'replay'} onChange={() => setMode('replay')} />
-        <span><span className="long">Aug 2025 replay</span><span className="short">Replay</span></span>
-      </label>
-    </div>
-  );
-}
 
 export function LayerSwitch({ layer }: { layer: Layer }) {
   const setLayer = useApp((s) => s.setLayer);
@@ -33,6 +18,8 @@ export function LayerSwitch({ layer }: { layer: Layer }) {
   );
 }
 
+const AGE_GRADIENT = `linear-gradient(90deg, ${AGE_STOPS.slice(0, 5).map(([, c]) => c).join(', ')})`;
+
 export function Legend({ layer }: { layer: Layer }) {
   if (layer === 'raw') return null;
   return (
@@ -41,6 +28,9 @@ export function Legend({ layer }: { layer: Layer }) {
       <span><i className="lg-dot t2" />Active</span>
       <span><i className="lg-dot t1" />Potential</span>
       <span><i className="lg-dot persistent" />Known heat source</span>
+      <span className="lg-age" title="Satellite pixels (zoom in) are coloured by age">
+        <i style={{ background: AGE_GRADIENT }} />new → 3 days
+      </span>
     </div>
   );
 }

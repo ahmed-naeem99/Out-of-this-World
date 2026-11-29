@@ -34,12 +34,24 @@ def det(sensor, lat, lon, when, conf="n", frp=5.0):
         "conf_raw": str(conf),
         "conf": normalize(conf),
         "frp": float(frp),
+        "scan": 0.375,
+        "track": 0.375,
     }
 
 
 def frame(*rows) -> pd.DataFrame:
     df = pd.DataFrame(list(rows), columns=COLUMNS)
-    return df.astype({"lat": float, "lon": float, "t": "int64", "conf": float, "frp": float})
+    return df.astype(
+        {
+            "lat": float,
+            "lon": float,
+            "t": "int64",
+            "conf": float,
+            "frp": float,
+            "scan": float,
+            "track": float,
+        }
+    )
 
 
 def north_km(lat, km):

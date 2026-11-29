@@ -10,9 +10,19 @@ import pandas as pd
 from .confidence import normalize
 from .sensors import SENSORS
 
-COLUMNS = ["sensor", "family", "lat", "lon", "t", "conf_raw", "conf", "frp"]
+COLUMNS = ["sensor", "family", "lat", "lon", "t", "conf_raw", "conf", "frp", "scan", "track"]
 KEY = ["sensor", "lat", "lon", "t"]
-_DTYPES = {"lat": float, "lon": float, "t": "int64", "conf": float, "frp": float}
+_DTYPES = {
+    "lat": float,
+    "lon": float,
+    "t": "int64",
+    "conf": float,
+    "frp": float,
+    "scan": float,
+    "track": float,
+}
+# nominal pixel size (km) when FIRMS gives none or gives it in sensor units (Landsat)
+_DEFAULT_PIXEL_KM = {"viirs": 0.375, "modis": 1.0, "landsat": 0.03, "goes": 2.0}
 
 
 _EPOCH = pd.Timestamp("1970-01-01", tz="UTC")
@@ -52,6 +62,15 @@ def from_firms_frame(raw: pd.DataFrame, sensor_id: str) -> pd.DataFrame:
         else pd.Series("", index=raw.index)
     )
 
+    pixel = _DEFAULT_PIXEL_KM[sensor.family]
+    if sensor.family == "landsat" or "scan" not in raw:
+        scan = pd.Series(pixel, index=raw.index)
+        track = pd.Series(pixel, index=raw.index)
+    else:
+        scan = pd.to_numeric(raw["scan"], errors="coerce").fillna(pixel)
+        track = pd.to_numeric(raw.get("track", scan), errors="coerce").fillna(pixel)
+        if sensor.family == "goes":  # GOES scan/track are pixel indices, not km
+            scan = track = pd.Series(pixel, index=raw.index)
     out = pd.DataFrame(
         {
             "sensor": sensor_id,
@@ -62,6 +81,8 @@ def from_firms_frame(raw: pd.DataFrame, sensor_id: str) -> pd.DataFrame:
             "conf_raw": conf_raw,
             "conf": conf_raw.map(normalize),
             "frp": frp.astype(float),
+            "scan": scan.astype(float),
+            "track": track.astype(float),
         }
     )
     ok = out.lat.between(-90, 90) & out.lon.between(-180, 180) & out.t.notna()
@@ -98,6 +119,9 @@ def load(path: Path) -> pd.DataFrame:
         path,
         dtype={"sensor": str, "family": str, "conf_raw": str},
         keep_default_na=False,
-        na_values={"frp": [""], "lat": [""], "lon": [""]},
+        na_values={"frp": [""], "lat": [""], "lon": [""], "scan": [""], "track": [""]},
     )
+    for col in ("scan", "track"):  # stores written before v1.1 have no pixel size
+        if col not in df:
+            df[col] = df["family"].map(_DEFAULT_PIXEL_KM)
     return df[COLUMNS].astype(_DTYPES)

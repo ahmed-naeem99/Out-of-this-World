@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
@@ -11,31 +13,35 @@ from . import detections as D
 from .export import build_payload, iso, write_json
 from .firms import FirmsClient, fetch_all
 from .places import Places
+from .records import Records
+from .region import Region
 from .sensors import SENSOR_IDS, SENSORS
 from .static_mask import StaticMask
+from .wind import fetch_wind_grid, grid_points
 
 CANADA_BBOX = (-141, 41, -52, 84)
 STORE_DAYS = 8
 FETCH_DAYS = 2
-ALGORITHM_VERSION = "2.0.0"
+WIND_MAX_AGE_S = 3 * 3600  # Open-Meteo free tier: refresh the wind field at most every 3 h
+ALGORITHM_VERSION = "2.1.0"
 
-REPLAY_ANCHOR = "2025-08-17T23:59:59Z"
-REPLAY_FILES = {
-    "viirs_snpp": "VIIRS_SNPP_NRT",
-    "viirs_noaa20": "VIIRS_NOAA20_NRT",
-    "viirs_noaa21": "VIIRS_NOAA21_NRT",
-    "modis_data": "MODIS_NRT",
-    "landsat_data": "LANDSAT_NRT",
-}
-# Points injected by the old seed_demo_data.py; never real NASA data (AUDIT C5).
-SYNTHETIC_POINTS = {
-    (59.123, -111.456),
-    (57.001, -111.401),
-    (61.5, -120.0),
-    (59.124, -111.457),
-    (59.122, -111.455),
-    (59.12, -111.46),
-}
+
+def _sensor_status(df: pd.DataFrame, statuses: dict[str, tuple[str, str | None]]) -> list[dict]:
+    out = []
+    for s in SENSOR_IDS:
+        rows = df[df.sensor == s]
+        status, error = statuses.get(s, ("ok" if len(rows) else "empty", None))
+        out.append(
+            {
+                "id": s,
+                "label": SENSORS[s].label,
+                "status": status,
+                "rows": int(len(rows)),
+                "latest_detection": iso(int(rows.t.max())) if len(rows) else None,
+                "error": error,
+            }
+        )
+    return out
 
 
 def _meta(mode, now, days, sensors, extra=None) -> dict:
@@ -52,6 +58,25 @@ def _meta(mode, now, days, sensors, extra=None) -> dict:
     return m
 
 
+def refresh_wind(path: Path, now: int, fetch: Callable[[], dict] | None = None) -> dict | None:
+    """Return the cached wind field, refreshing it when older than WIND_MAX_AGE_S.
+    Wind is decoration: any failure keeps the old field (or none) and never fails the run."""
+    path = Path(path)
+    cached = json.loads(path.read_text()) if path.exists() else None
+    if cached and now - cached.get("fetched_at", 0) < WIND_MAX_AGE_S:
+        return cached
+    try:
+        lats, lons = grid_points(step=4)
+        fresh = (fetch or (lambda: fetch_wind_grid(lats, lons)))()
+        fresh["fetched_at"] = now
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(fresh, separators=(",", ":")))
+        return fresh
+    except Exception as exc:  # noqa: BLE001
+        print(f"warning: wind refresh failed ({type(exc).__name__}); keeping previous field")
+        return cached
+
+
 def run_live(
     client: FirmsClient,
     store_path: Path,
@@ -59,6 +84,8 @@ def run_live(
     mask: StaticMask,
     now: int | None = None,
     places: Places | None = None,
+    region: Region | None = None,
+    wind_fetch: Callable[[], dict] | None = None,
 ) -> dict:
     now = int(now if now is not None else time.time())
     out_dir = Path(out_dir)
@@ -70,63 +97,74 @@ def run_live(
         if r.frame is not None and len(r.frame):
             store = D.merge(store, r.frame)
     store = D.prune(store, now, STORE_DAYS)
+    if region is not None:  # coverage is Canada; the FIRMS box also covers the US border strip
+        store = region.filter(store)
     D.save(store, store_path)
 
-    sensors = []
-    for r in results:
-        rows = store[store.sensor == r.sensor]
-        sensors.append(
-            {
-                "id": r.sensor,
-                "label": SENSORS[r.sensor].label,
-                "status": r.status,
-                "rows": int(len(rows)),
-                "latest_detection": iso(int(rows.t.max())) if len(rows) else None,
-                "error": r.error,
-            }
-        )
+    statuses = {r.sensor: (r.status, r.error) for r in results}
     payload = build_payload(store, mask, now=now, mode="live", days=STORE_DAYS, places=places)
-    meta = _meta("live", now, STORE_DAYS, sensors, {"events": len(payload["events"]["id"])})
+    extra = {"events": len(payload["events"]["id"])}
+    meta = _meta("live", now, STORE_DAYS, _sensor_status(store, statuses), extra)
     write_json(out_dir / "live" / "latest.json", payload)
     write_json(out_dir / "live" / "meta.json", meta)
+    wind = refresh_wind(Path(store_path).parent / "wind.json", now, wind_fetch)
+    if wind:
+        write_json(out_dir / "live" / "wind.json", wind)
     return meta
 
 
+# ------------------------------------------------------------------ replays
 def load_replay_csvs(src: Path) -> pd.DataFrame:
     frames = []
-    for stem, sensor in REPLAY_FILES.items():
-        path = Path(src) / f"{stem}.csv"
-        if path.exists():
-            frames.append(D.from_firms_frame(pd.read_csv(path, dtype=str), sensor))
+    for sensor in SENSOR_IDS:
+        for name in (f"{sensor}.csv.gz", f"{sensor}.csv"):
+            path = Path(src) / name
+            if path.exists():
+                frames.append(D.from_firms_frame(pd.read_csv(path, dtype=str), sensor))
+                break
     if not frames:
         return D.empty()
-    df = D.merge(D.empty(), pd.concat(frames, ignore_index=True))
-    synthetic = [
-        (round(a, 3), round(b, 3)) in SYNTHETIC_POINTS for a, b in zip(df.lat, df.lon, strict=True)
-    ]
-    return df[~pd.Series(synthetic, index=df.index)].reset_index(drop=True)
+    return D.merge(D.empty(), pd.concat(frames, ignore_index=True))
 
 
-def run_replay(src: Path, out_dir: Path, mask: StaticMask, places: Places | None = None) -> dict:
-    now = int(pd.Timestamp(REPLAY_ANCHOR).timestamp())
-    df = load_replay_csvs(src)
-    days = 8
-    df = D.prune(df, now, days)
-    payload = build_payload(df, mask, now=now, mode="replay", days=days, places=places)
-    sensors = [
-        {
-            "id": s,
-            "label": SENSORS[s].label,
-            "status": "ok" if (df.sensor == s).any() else "empty",
-            "rows": int((df.sensor == s).sum()),
-            "latest_detection": iso(int(df[df.sensor == s].t.max()))
-            if (df.sensor == s).any()
-            else None,
-            "error": None,
-        }
-        for s in SENSOR_IDS
-    ]
-    meta = _meta("replay", now, days, sensors, {"events": len(payload["events"]["id"])})
-    write_json(Path(out_dir) / "replay" / "2025-08.json", payload)
-    write_json(Path(out_dir) / "replay" / "meta.json", meta)
+def run_replay(
+    config: dict,
+    src: Path,
+    out_dir: Path,
+    mask: StaticMask,
+    places: Places | None = None,
+    region: Region | None = None,
+) -> dict:
+    """Score one historic week (data/replays/<id>) exactly like live data."""
+    now = int(pd.Timestamp(config["window_end"]).timestamp())
+    days = int(config.get("days", 8))
+    df = D.prune(load_replay_csvs(src), now, days)
+    df = df[df.t <= now]
+    w, s, e, n = config["bbox"]
+    df = df[df.lat.between(s, n) & df.lon.between(w, e)].reset_index(drop=True)
+    if region is not None:
+        df = region.filter(df)
+    nfdb = Path(src) / "nfdb.csv"
+    records = Records.from_csv(nfdb) if nfdb.exists() else Records.empty()
+    payload = build_payload(
+        df, mask, now=now, mode="replay", days=days, places=places, records=records
+    )
+    extra = {
+        "events": len(payload["events"]["id"]),
+        "replay": {k: config[k] for k in ("id", "title", "summary", "bbox")},
+    }
+    meta = _meta("replay", now, days, _sensor_status(df, {}), extra)
+    out = Path(out_dir) / "replays"
+    write_json(out / f"{config['id']}.json", payload)
+    write_json(out / f"{config['id']}.meta.json", meta)
+    wind = Path(src) / "wind.json"
+    if wind.exists():
+        write_json(out / f"{config['id']}.wind.json", json.loads(wind.read_text()))
     return meta
+
+
+def run_all_replays(root: Path, out_dir: Path, mask: StaticMask, places=None, region=None) -> list:
+    index = json.loads((Path(root) / "index.json").read_text())
+    metas = [run_replay(c, Path(root) / c["id"], out_dir, mask, places, region) for c in index]
+    write_json(Path(out_dir) / "replays" / "index.json", index)
+    return metas

@@ -39,6 +39,18 @@ def _places(path: str | None):
     return Places.from_csv(Path(path))
 
 
+def _region(path: str | None):
+    from .region import Region
+
+    if not path or not Path(path).exists():
+        print(
+            f"warning: no region file at {path}; detections outside Canada will be kept",
+            file=sys.stderr,
+        )
+        return None
+    return Region.from_geojson(Path(path))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="firewatch")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -48,12 +60,16 @@ def main(argv: list[str] | None = None) -> int:
     live.add_argument("--out", default="web/public/data")
     live.add_argument("--mask", default="data/static_sources.json")
     live.add_argument("--places", default="data/places.csv")
+    live.add_argument("--region", default="data/canada.geojson")
 
-    rep = sub.add_parser("replay", help="score the Aug 2025 replay week")
-    rep.add_argument("--src", default="data/replay")
+    rep = sub.add_parser(
+        "replay", help="score the historic replays listed in data/replays/index.json"
+    )
+    rep.add_argument("--src", default="data/replays")
     rep.add_argument("--out", default="web/public/data")
     rep.add_argument("--mask", default="data/static_sources.json")
     rep.add_argument("--places", default="data/places.csv")
+    rep.add_argument("--region", default="data/canada.geojson")
 
     mk = sub.add_parser(
         "mask", help="build the persistent heat-source mask from FIRMS country archives"
@@ -81,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
             Path(args.out),
             _mask(args.mask),
             places=_places(args.places),
+            region=_region(args.region),
         )
         print(json.dumps({k: meta[k] for k in ("generated_at", "events")}))
         for s in meta["sensors"]:
@@ -88,10 +105,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "replay":
-        from .pipeline import run_replay
+        from .pipeline import run_all_replays
 
-        meta = run_replay(Path(args.src), Path(args.out), _mask(args.mask), _places(args.places))
-        print(json.dumps({k: meta[k] for k in ("generated_at", "events")}))
+        metas = run_all_replays(
+            Path(args.src),
+            Path(args.out),
+            _mask(args.mask),
+            _places(args.places),
+            _region(args.region),
+        )
+        for m in metas:
+            print(f"  {m['replay']['id']:<22} {m['events']:>5} events  ending {m['generated_at']}")
         return 0
 
     if args.cmd == "mask":

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decode } from '../data/decode';
@@ -9,6 +9,10 @@ import { AnalyticsPanel } from './AnalyticsPanel';
 import { Bell } from './Bell';
 import { DetailDrawer } from './DetailDrawer';
 import { StatusPill } from './StatusPill';
+import { LayersPanel } from './LayersPanel';
+import { PastFires } from './PastFires';
+import { Timeline } from './Timeline';
+import { clearCache } from '../data/load';
 
 const NOW = Date.parse('2025-08-17T23:59:59Z');
 
@@ -26,10 +30,21 @@ describe('AnalyticsPanel', () => {
     expect(within(confirmed.closest('label')!).getByText('2')).toBeInTheDocument();
   });
 
-  it('changes the time range', async () => {
+  it('changes the time range, including 6 and 12 hours', async () => {
     render(<AnalyticsPanel {...props} />);
     await userEvent.click(screen.getByRole('radio', { name: '3 days' }));
     expect(useApp.getState().range).toBe('3d');
+    await userEvent.click(screen.getByRole('radio', { name: '6 hours' }));
+    expect(useApp.getState().range).toBe('6h');
+    await userEvent.click(screen.getByRole('radio', { name: '12 hours' }));
+    expect(useApp.getState().range).toBe('12h');
+  });
+
+  it('fills the coordinate fields from a chosen region', async () => {
+    render(<AnalyticsPanel {...props} />);
+    await userEvent.selectOptions(screen.getByLabelText('Region'), 'AB');
+    expect(screen.getByLabelText('West')).toHaveValue('-120');
+    expect(screen.getByLabelText('North')).toHaveValue('60');
   });
 
   it('toggles a tier off and on', async () => {
@@ -48,7 +63,7 @@ describe('AnalyticsPanel', () => {
 
   it('validates typed coordinates and applies them', async () => {
     render(<AnalyticsPanel {...props} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Enter coordinates' }));
+    // the coordinate fields are open by default
     await userEvent.type(screen.getByLabelText('South'), '61');
     await userEvent.type(screen.getByLabelText('North'), '60');
     await userEvent.type(screen.getByLabelText('West'), '-120');
@@ -115,6 +130,49 @@ describe('Bell', () => {
 
 describe('DetailDrawer', () => {
   const d = decode(payload());
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      const hours = Array.from({ length: 26 }, (_, i) => new Date(Date.UTC(2025, 7, 17, i)).toISOString().slice(0, 16));
+      if (url.includes('air-quality'))
+        return new Response(JSON.stringify({ hourly: { time: hours, pm2_5: hours.map((_, i) => (i === 5 ? 80 : 10)) } }));
+      if (url.includes('open-meteo'))
+        return new Response(JSON.stringify({ hourly: { time: hours, temperature_2m: hours.map(() => 29), relative_humidity_2m: hours.map(() => 22),
+          wind_speed_10m: hours.map(() => 30), wind_gusts_10m: hours.map(() => 55), wind_direction_10m: hours.map(() => 225) } }));
+      if (url.includes('fdr_current')) return new Response(JSON.stringify({ features: [{ properties: { FDR: 4 } }] }));
+      if (url.includes('fuel')) return new Response(JSON.stringify({ features: [{ properties: { Label_CFFDRS_FBP_Fuel_Type: 'C-2 Boreal Spruce' } }] }));
+      return new Response('{}', { status: 404 });
+    });
+  });
+
+  it('shows the official record, growth, conditions, smoke and nearby communities', async () => {
+    render(<DetailDrawer event={d.events[0]!} breakdown={d.breakdown.a!} detections={d.raw.slice(0, 2)} now={NOW} t0={d.t0} />);
+    expect(screen.getByRole('region', { name: 'Official record' })).toHaveTextContent('Matches agency fire MWF009 (Horse River), AB');
+    expect(screen.getByRole('region', { name: 'Official record' })).toHaveTextContent('Final size 485,124 ha');
+    expect(screen.getByText(/Moving/)).toHaveTextContent('Moving NE at about 6.2 km/day');
+    expect(screen.getByRole('img', { name: /Growth over 3 satellite passes: about 610 hectares/ })).toBeInTheDocument();
+    expect(await screen.findByText('30 km/h from SW')).toBeInTheDocument();
+    expect(screen.getByText('dry: fire spreads easily')).toBeInTheDocument();
+    expect(await screen.findByText('Extreme')).toBeInTheDocument();
+    expect(await screen.findByText(/Fuel: C-2 Boreal Spruce/)).toBeInTheDocument();
+    expect(await screen.findByText(/Peak in the next 48 h/)).toHaveTextContent('80 µg/m³');
+    expect(screen.getByRole('region', { name: 'Nearby communities' })).toHaveTextContent('Fort McMurray, AB22 km S');
+  });
+
+  it('for a past fire uses archive weather and hides live-only sections', async () => {
+    render(<DetailDrawer event={d.events[0]!} breakdown={d.breakdown.a!} detections={[]} now={NOW} t0={d.t0} historic />);
+    expect(screen.getByRole('heading', { name: 'Weather at the time' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Smoke forecast' })).not.toBeInTheDocument();
+    await screen.findByText('30 km/h from SW');
+    expect(String(vi.mocked(fetch).mock.calls.find((c) => String(c[0]).includes('open-meteo'))![0])).toContain('archive-api');
+  });
+
+  it('keeps working when the weather services are down', async () => {
+    vi.mocked(fetch).mockRejectedValue(new Error('offline'));
+    render(<DetailDrawer event={d.events[0]!} breakdown={d.breakdown.a!} detections={[]} now={NOW} t0={d.t0} />);
+    expect(await screen.findByText('Weather is unavailable right now.')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Score breakdown' })).toBeInTheDocument();
+  });
 
   it('explains the score with its evidence', () => {
     render(<DetailDrawer event={d.events[0]!} breakdown={d.breakdown.a!} detections={d.raw.slice(0, 2)} now={NOW} />);
@@ -169,5 +227,89 @@ describe('StatusPill', () => {
     const dialog = screen.getByRole('dialog', { name: 'Satellite feeds' });
     expect(within(dialog).getByText('MODIS Terra/Aqua')).toBeInTheDocument();
     expect(within(dialog).getByText('Not responding')).toBeInTheDocument();
+  });
+});
+
+describe('Timeline', () => {
+  const since = Date.UTC(2025, 7, 10);
+  const until = Date.UTC(2025, 7, 17);
+  const items = [{ t: since + 3_600_000 }, { t: until - 3_600_000 }];
+
+  it('scrubs back in time and jumps to latest', async () => {
+    render(<Timeline items={items} since={since} until={until} />);
+    const slider = screen.getByLabelText('Time shown on the map');
+    expect(screen.getByText('Latest')).toBeInTheDocument();
+    const mid = since + (until - since) / 2;
+    fireEvent.change(slider, { target: { value: String(mid) } });
+    expect(Math.abs(useApp.getState().cursor! - mid)).toBeLessThan(2 * 3_600_000);
+    await userEvent.click(screen.getByRole('button', { name: 'Jump to latest' }));
+    expect(useApp.getState().cursor).toBeNull();
+  });
+
+  it('plays from the start of the range and stops at the end', async () => {
+    vi.useFakeTimers();
+    render(<Timeline items={items} since={since} until={until} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Play the time range' }));
+    expect(useApp.getState().playing).toBe(true);
+    expect(useApp.getState().cursor).toBe(since);
+    const advance = (ms: number) => {
+      for (let t = 0; t < ms; t += 2000)
+        act(() => {
+          vi.advanceTimersByTime(2000);
+        });
+    };
+    advance(8_000);
+    const half = useApp.getState().cursor!;
+    expect(half).toBeGreaterThan(since);
+    expect(half).toBeLessThan(until);
+    advance(10_000);
+    expect(useApp.getState().playing).toBe(false);
+    expect(useApp.getState().cursor).toBeNull();
+    vi.useRealTimers();
+  });
+});
+
+describe('LayersPanel', () => {
+  it('turns map layers on and off and keeps them in the URL', async () => {
+    render(<LayersPanel mode="live" />);
+    await userEvent.click(screen.getByRole('button', { name: /Layers/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Smoke forecast/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Wind/ }));
+    expect(useApp.getState().overlays).toEqual(['smoke', 'wind']);
+    expect(window.location.search).toContain('layers=smoke,wind');
+    expect(screen.getByRole('button', { name: /Layers \(2\)/ })).toBeInTheDocument();
+  });
+
+  it('steps the smoke forecast hours', async () => {
+    useApp.getState().toggleOverlay('smoke');
+    render(<LayersPanel mode="live" />);
+    await userEvent.click(screen.getByRole('button', { name: /Layers/ }));
+    fireEvent.change(screen.getByLabelText('Smoke forecast hour'), { target: { value: '12' } });
+    expect(useApp.getState().smokeHour).toBe(12);
+    expect(screen.getByText('+12 h')).toBeInTheDocument();
+  });
+
+  it('disables live-only layers for past fires', async () => {
+    render(<LayersPanel mode="replay" />);
+    await userEvent.click(screen.getByRole('button', { name: /Layers/ }));
+    expect(screen.getByRole('checkbox', { name: /Smoke forecast/ })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: /Satellite imagery/ })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: /Wind/ })).toBeEnabled();
+  });
+});
+
+describe('PastFires', () => {
+  it('lists past fires and switches between them and live', async () => {
+    clearCache();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([{ id: 'fort-mcmurray-2016', title: 'Fort McMurray, May 2016', summary: 's', window_end: 'x', days: 8, bbox: [0, 0, 1, 1] }])),
+    );
+    render(<PastFires />);
+    await userEvent.click(screen.getByRole('button', { name: 'Past fires' }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: /Fort McMurray, May 2016/ }));
+    expect(useApp.getState()).toMatchObject({ mode: 'replay', replayId: 'fort-mcmurray-2016' });
+    await userEvent.click(screen.getByRole('button', { name: 'Fort McMurray, May 2016' }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /Live now/ }));
+    expect(useApp.getState()).toMatchObject({ mode: 'live', replayId: null });
   });
 });

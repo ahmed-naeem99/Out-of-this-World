@@ -18,6 +18,10 @@ N20, N21, MODIS = "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"
 SCHEMA = json.loads(Path(SCHEMA_PATH).read_text())
 
 
+def FAKE_WIND():
+    return {"lat": [50], "lon": [-100], "u": [1.0], "v": [0.0], "time": "2026-11-28T12:00Z"}
+
+
 def sample():
     return frame(
         det(N20, 55.0, -115.0, "2025-08-15 10:00", "h", 20),
@@ -100,7 +104,9 @@ def test_live_run_writes_files_and_meta(tmp_path, fixtures_dir):
     store = tmp_path / "store.csv.gz"
     out = tmp_path / "site"
     client = FirmsClient("K", retries=1, backoff=0, sleep=lambda s: None)
-    meta = pipeline.run_live(client, store, out, StaticMask.empty(), now=ts("2026-11-28 12:00"))
+    meta = pipeline.run_live(
+        client, store, out, StaticMask.empty(), now=ts("2026-11-28 12:00"), wind_fetch=FAKE_WIND
+    )
     assert (out / "live" / "latest.json").exists() and (out / "live" / "meta.json").exists()
     on_disk = json.loads((out / "live" / "meta.json").read_text())
     assert on_disk == meta
@@ -144,35 +150,125 @@ def test_live_run_fails_loudly_on_bad_key(tmp_path, fixtures_dir):
     assert not (tmp_path / "o" / "live" / "latest.json").exists()
 
 
-def test_replay_excludes_synthetic_rows_and_anchors_time(tmp_path):
-    src = tmp_path / "csv"
-    src.mkdir()
-    (src / "viirs_noaa20.csv").write_text(
-        "latitude,longitude,acq_date,acq_time,confidence,frp\n"
-        "55.0,-115.0,2025-08-15,1430,h,10\n"
-        "59.123,-111.456,2025-08-17,1430,h,10\n"  # one of the seeder's synthetic points
+def test_live_run_publishes_wind_and_caches_it_for_three_hours(tmp_path, fixtures_dir):
+    calls = []
+
+    def fetch():
+        calls.append(1)
+        return FAKE_WIND()
+
+    for minutes in (0, 60, 200):
+        responses.reset()
+        _register_all(fixtures_dir)
+        responses.start()
+        client = FirmsClient("K", retries=1, backoff=0, sleep=lambda s: None)
+        now = ts("2026-11-28 12:00") + minutes * 60
+        pipeline.run_live(
+            client,
+            tmp_path / "store.csv.gz",
+            tmp_path / "site",
+            StaticMask.empty(),
+            now=now,
+            wind_fetch=fetch,
+        )
+        responses.stop()
+    assert len(calls) == 2  # t=0 and t=200 min; t=60 reuses the cached field
+    assert json.loads((tmp_path / "site" / "live" / "wind.json").read_text())["u"] == [1.0]
+
+
+def test_wind_failure_never_fails_the_run(tmp_path):
+    def boom():
+        raise RuntimeError("open-meteo down")
+
+    assert pipeline.refresh_wind(tmp_path / "wind.json", ts("2026-11-28 12:00"), boom) is None
+
+
+@responses.activate
+def test_live_run_drops_detections_outside_canada(tmp_path, fixtures_dir):
+    from firewatch import detections as D
+    from firewatch.region import Region
+
+    _register_all(fixtures_dir)
+    client = FirmsClient("K", retries=1, backoff=0, sleep=lambda s: None)
+    store = tmp_path / "store.csv.gz"
+    region = Region.from_geojson(REPO / "data" / "canada.geojson")
+    pipeline.run_live(
+        client,
+        store,
+        tmp_path / "site",
+        StaticMask.empty(),
+        now=ts("2026-11-28 12:00"),
+        region=region,
+        wind_fetch=FAKE_WIND,
     )
-    meta = pipeline.run_replay(src, tmp_path / "site", StaticMask.empty())
-    data = json.loads((tmp_path / "site" / "replay" / "2025-08.json").read_text())
-    assert len(data["raw"]["lat"]) == 1
-    assert meta["mode"] == "replay" and meta["window"]["to"] == "2025-08-17T23:59:59Z"
+    kept = D.load(store)
+    assert len(kept) > 0
+    assert region.contains(kept.lat.to_numpy(), kept.lon.to_numpy()).all()
+    # the fixtures include North Dakota and Indiana detections
+    assert not ((kept.lat < 49) & (kept.lon < -95) & (kept.lon > -104)).any()
+
+
+def _replay(tmp_path, rows, nfdb=None):
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "VIIRS_NOAA20_NRT.csv").write_text(
+        "latitude,longitude,acq_date,acq_time,confidence,frp,scan,track\n" + "".join(rows)
+    )
+    if nfdb:
+        (src / "nfdb.csv").write_text("fire_id,name,agency,lat,lon,start,size_ha,cause\n" + nfdb)
+    cfg = {
+        "id": "test-fire",
+        "title": "Test",
+        "summary": "s",
+        "window_end": "2016-05-07T23:59:59Z",
+        "days": 8,
+        "bbox": [-120, 52, -105, 60],
+    }
+    return cfg, src
+
+
+def test_replay_scores_a_historic_week_with_its_official_record(tmp_path):
+    rows = [
+        "56.70,-111.30,2016-05-03,2130,h,300,0.4,0.4\n",
+        "56.71,-111.29,2016-05-03,2132,h,250,0.4,0.4\n",
+        "50.00,-100.00,2016-05-03,2130,h,10,0.4,0.4\n",  # outside the replay box
+        "56.70,-111.30,2016-05-09,2130,h,10,0.4,0.4\n",  # after the window
+    ]
+    cfg, src = _replay(
+        tmp_path, rows, nfdb="MWF009,Horse River,AB,56.67,-111.46,2016-05-01,485123.6,U\n"
+    )
+    meta = pipeline.run_replay(cfg, src, tmp_path / "site", StaticMask.empty())
+    data = json.loads((tmp_path / "site" / "replays" / "test-fire.json").read_text())
+    jsonschema.validate(data, SCHEMA)
+    assert len(data["raw"]["lat"]) == 2
+    (eid,) = data["events"]["id"]
+    assert data["breakdown"][eid]["record"]["fire_id"] == "MWF009"
+    assert data["breakdown"][eid]["shape"]["hull"][0] == data["breakdown"][eid]["shape"]["hull"][-1]
+    assert meta["mode"] == "replay" and meta["window"]["to"] == "2016-05-07T23:59:59Z"
+    assert meta["replay"]["title"] == "Test"
 
 
 @pytest.mark.slow
-def test_replay_week_end_to_end_is_fast_and_small(tmp_path):
-    src = REPO / "data" / "replay"
-    if not src.exists():
-        src = REPO / "demo_data"
+def test_bundled_replays_build_fast_and_small(tmp_path):
+    from firewatch.region import Region
+
     start = time.perf_counter()
-    pipeline.run_replay(src, tmp_path, StaticMask.empty())
-    elapsed = time.perf_counter() - start
-    assert elapsed < 10, f"replay took {elapsed:.1f}s"
-    body = (tmp_path / "replay" / "2025-08.json").read_bytes()
-    assert len(gzip.compress(body)) < 2_000_000
-    data = json.loads(body)
-    assert len(data["raw"]["lat"]) > 60000
-    # AUDIT C2: Saskatchewan fires appear
-    lon = pd.Series(data["events"]["lon"])
-    lat = pd.Series(data["events"]["lat"])
-    tiers = pd.Series(data["events"]["tier"])
-    assert ((lon > -110) & (lon < -101.4) & (lat > 49) & (lat < 60) & (tiers >= 1)).sum() > 50
+    metas = pipeline.run_all_replays(
+        REPO / "data" / "replays",
+        tmp_path,
+        StaticMask.empty(),
+        region=Region.from_geojson(REPO / "data" / "canada.geojson"),
+    )
+    assert time.perf_counter() - start < 30
+    assert [m["replay"]["id"] for m in metas] == ["fort-mcmurray-2016", "nwt-2023"]
+    assert (
+        json.loads((tmp_path / "replays" / "index.json").read_text())[0]["id"]
+        == "fort-mcmurray-2016"
+    )
+    for m in metas:
+        body = (tmp_path / "replays" / f"{m['replay']['id']}.json").read_bytes()
+        assert len(gzip.compress(body)) < 2_500_000, m["replay"]["id"]
+    fm = json.loads((tmp_path / "replays" / "fort-mcmurray-2016.json").read_text())
+    ids = [i for i, t in zip(fm["events"]["id"], fm["events"]["tier"], strict=True) if t == 3]
+    records = [fm["breakdown"][i]["record"] for i in ids if fm["breakdown"][i]["record"]]
+    assert any(r["fire_id"] == "MWF009" for r in records), "Horse River fire should be matched"

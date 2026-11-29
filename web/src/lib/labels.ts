@@ -31,5 +31,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export function replayLabel(from: string, to: string) {
   const a = new Date(Date.parse(from) + 1000);
   const b = new Date(Date.parse(to));
-  return `${MONTHS[a.getUTCMonth()]} ${a.getUTCDate()}–${b.getUTCDate()}, ${b.getUTCFullYear()}`;
+  const end = a.getUTCMonth() === b.getUTCMonth() ? `${b.getUTCDate()}` : `${MONTHS[b.getUTCMonth()]} ${b.getUTCDate()}`;
+  return `${MONTHS[a.getUTCMonth()]} ${a.getUTCDate()}–${end}, ${b.getUTCFullYear()}`;
 }

@@ -1,8 +1,9 @@
 import type { Mode, RangeKey } from '../data/types';
 
 const HOUR = 3_600_000;
-export const RANGE_DAYS: Record<RangeKey, number> = { '24h': 1, '3d': 3, '7d': 7 };
-export const RANGE_LABELS: Record<RangeKey, string> = { '24h': '24 hours', '3d': '3 days', '7d': '7 days' };
+export const RANGE_DAYS: Record<RangeKey, number> = { '6h': 0.25, '12h': 0.5, '24h': 1, '3d': 3, '7d': 7 };
+export const RANGE_LABELS: Record<RangeKey, string> = { '6h': '6 h', '12h': '12 h', '24h': '24 h', '3d': '3 days', '7d': '7 days' };
+export const RANGE_LONG: Record<RangeKey, string> = { '6h': '6 hours', '12h': '12 hours', '24h': '24 hours', '3d': '3 days', '7d': '7 days' };
 export const STALE_AFTER_H = 3;
 
 export const anchorFor = (mode: Mode, windowEnd: number, now: number) => (mode === 'replay' ? windowEnd : now);

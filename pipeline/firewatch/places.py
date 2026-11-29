@@ -55,5 +55,25 @@ class Places:
                 out.append(f"{round(d):.0f} km {direction} of {name}")
         return out
 
+    def nearby(self, lat: float, lon: float, k: int = 3, max_km: float = MAX_KM) -> list[dict]:
+        dist, idx = self.tree.query(
+            to_xyz_km(np.array([lat]), np.array([lon])), k=min(k, len(self.df))
+        )
+        out = []
+        for d, i in zip(np.atleast_1d(dist[0]), np.atleast_1d(idx[0]), strict=True):
+            if d > max_km:
+                continue
+            row = self.df.iloc[int(i)]
+            out.append(
+                {
+                    "name": f"{row['name']}, {row['admin']}",
+                    "km": int(round(d)),
+                    # direction from the fire to the community
+                    "direction": bearing_label(_bearing(lat, lon, row["lat"], row["lon"])),
+                    "population": int(row["pop"]) if "pop" in row and row["pop"] != "" else None,
+                }
+            )
+        return out
+
     def describe(self, lat: float, lon: float) -> str | None:
         return self.describe_many([lat], [lon])[0]

@@ -39,6 +39,17 @@ export function payload(overrides: Partial<Payload> = {}): Payload {
         weight_set: 'standard',
         overpasses: 2,
         detections: [0, 1],
+        shape: {
+          hull: [[-111.3, 56.0], [-111.1, 56.0], [-111.1, 56.2], [-111.3, 56.0]],
+          rings: [
+            { day: '2025-08-16', hull: [[-111.25, 56.05], [-111.15, 56.05], [-111.15, 56.15], [-111.25, 56.05]] },
+            { day: '2025-08-17', hull: [[-111.3, 56.0], [-111.1, 56.0], [-111.1, 56.2], [-111.3, 56.0]] },
+          ],
+          spread: { direction: 'NE', bearing: 40, km_per_day: 6.2 },
+          series: [[min('2025-08-16T10:00:00Z'), 4, 40, 120], [min('2025-08-16T20:00:00Z'), 6, 90, 300], [min('2025-08-17T10:00:00Z'), 9, 150, 610]],
+        },
+        nearby: [{ name: 'Fort McMurray, AB', km: 22, direction: 'S', population: 66573 }],
+        record: { fire_id: 'MWF009', name: 'Horse River', agency: 'AB', start: '2016-05-01', size_ha: 485123.6, cause: 'Undetermined', km: 6.4 },
       },
       b: { contributions: [{ family: 'viirs', weight: 0.6, confidence: 0.7, points: 42 }], bonuses: [{ kind: 'extra_detections', points: 14 }, { kind: 'triple_pass', points: 15 }], penalty: 1, weight_set: 'standard', detections: [2] },
       c: { contributions: [{ family: 'viirs', weight: 0.6, confidence: 1, points: 60 }, { family: 'modis', weight: 0.2, confidence: 1, points: 20 }], bonuses: [{ kind: 'multi_sensor', points: 15 }, { kind: 'extra_detections', points: 10 }], penalty: 0.4, weight_set: 'standard', detections: [3] },
@@ -51,6 +62,7 @@ export function payload(overrides: Partial<Payload> = {}): Payload {
       s: [0, 3, 1, 0, 2, 5],
       c: [3, 3, 2, 3, 1, 2],
       frp: [120.5, 30, 8, 2.1, null, 40],
+      px: [0.39, 1.1, 0.41, 0.4, 0.38, 2],
     },
     ...overrides,
   };

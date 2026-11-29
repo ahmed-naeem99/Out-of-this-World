@@ -37,10 +37,10 @@
         }
       },
       "winter": {
-        "events": 1454,
-        "rejected_at_active_with_mask": 0.8101788170563962,
-        "rejected_at_potential_with_mask": 0.21320495185694635,
-        "rejected_at_active_without_mask": 0.7854195323246217,
+        "events": 1242,
+        "rejected_at_active_with_mask": 0.8019323671497585,
+        "rejected_at_potential_with_mask": 0.2109500805152979,
+        "rejected_at_active_without_mask": 0.7793880837359098,
         "rejected_at_potential_without_mask": 0.0
       }
     },
@@ -68,10 +68,10 @@
         }
       },
       "winter": {
-        "events": 1454,
-        "rejected_at_active_with_mask": 0.7338376891334251,
-        "rejected_at_potential_with_mask": 0.21320495185694635,
-        "rejected_at_active_without_mask": 0.6980742778541953,
+        "events": 1242,
+        "rejected_at_active_with_mask": 0.7254428341384863,
+        "rejected_at_potential_with_mask": 0.2109500805152979,
+        "rejected_at_active_without_mask": 0.6924315619967794,
         "rejected_at_potential_without_mask": 0.0
       }
     },
@@ -99,10 +99,10 @@
         }
       },
       "winter": {
-        "events": 1454,
-        "rejected_at_active_with_mask": 0.5825309491059147,
-        "rejected_at_potential_with_mask": 0.2111416781292985,
-        "rejected_at_active_without_mask": 0.5020632737276479,
+        "events": 1242,
+        "rejected_at_active_with_mask": 0.5668276972624798,
+        "rejected_at_potential_with_mask": 0.20933977455716588,
+        "rejected_at_active_without_mask": 0.49033816425120774,
         "rejected_at_potential_without_mask": 0.0
       }
     },
@@ -130,9 +130,9 @@
         }
       },
       "winter": {
-        "events": 1454,
-        "rejected_at_active_with_mask": 0.21320495185694635,
-        "rejected_at_potential_with_mask": 0.21045392022008252,
+        "events": 1242,
+        "rejected_at_active_with_mask": 0.2109500805152979,
+        "rejected_at_potential_with_mask": 0.20933977455716588,
         "rejected_at_active_without_mask": 0.0,
         "rejected_at_potential_without_mask": 0.0
       }
@@ -321,10 +321,10 @@
     }
   },
   "winter_negatives_test": {
-    "events": 1454,
-    "rejected_at_active_with_mask": 0.8101788170563962,
-    "rejected_at_potential_with_mask": 0.21320495185694635,
-    "rejected_at_active_without_mask": 0.7854195323246217,
+    "events": 1242,
+    "rejected_at_active_with_mask": 0.8019323671497585,
+    "rejected_at_potential_with_mask": 0.2109500805152979,
+    "rejected_at_active_without_mask": 0.7793880837359098,
     "rejected_at_potential_without_mask": 0.0
   }
 }

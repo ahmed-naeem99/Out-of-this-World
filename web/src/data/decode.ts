@@ -33,7 +33,8 @@ export function decode(p: Payload): Dataset {
     sensor: p.sensors[r.s[i]!] ?? 'unknown',
     conf: r.c[i]!,
     frp: r.frp[i] ?? null,
+    px: r.px?.[i] ?? 0.375,
   }));
   const generatedAt = Date.parse(p.generated_at);
-  return { mode: p.mode, generatedAt, windowEnd: generatedAt, events, raw, breakdown: p.breakdown };
+  return { mode: p.mode, generatedAt, windowEnd: generatedAt, t0, events, raw, breakdown: p.breakdown };
 }

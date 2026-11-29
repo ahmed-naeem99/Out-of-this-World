@@ -38,20 +38,33 @@
           "bonuses": {"type": "array"},
           "penalty": {"type": "number"},
           "weight_set": {"type": "string"},
-          "detections": {"type": "array", "items": {"type": "integer", "minimum": 0}}
+          "detections": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+          "shape": {
+            "type": "object",
+            "required": ["hull", "rings", "spread", "series"],
+            "properties": {
+              "hull": {"type": "array"},
+              "rings": {"type": "array"},
+              "spread": {"type": ["object", "null"]},
+              "series": {"type": "array", "description": "[minutes after t0, detections, total FRP MW, cumulative pixel ha] per pass"}
+            }
+          },
+          "nearby": {"type": "array"},
+          "record": {"type": ["object", "null"]}
         }
       }
     },
     "raw": {
       "type": "object",
-      "required": ["lat", "lon", "t", "s", "c", "frp"],
+      "required": ["lat", "lon", "t", "s", "c", "frp", "px"],
       "properties": {
         "lat": {"type": "array", "items": {"type": "number"}},
         "lon": {"type": "array", "items": {"type": "number"}},
         "t": {"type": "array", "items": {"type": "integer"}},
         "s": {"type": "array", "items": {"type": "integer", "description": "index into sensors[]"}},
         "c": {"type": "array", "items": {"enum": [1, 2, 3], "description": "1 low, 2 nominal, 3 high"}},
-        "frp": {"type": "array", "items": {"type": ["number", "null"]}}
+        "frp": {"type": "array", "items": {"type": ["number", "null"]}},
+        "px": {"type": "array", "items": {"type": "number", "minimum": 0}}
       }
     }
   }

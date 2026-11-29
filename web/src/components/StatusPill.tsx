@@ -5,7 +5,7 @@ import { isStale, relative } from '../lib/time';
 
 const STATUS = { ok: 'Receiving', empty: 'No detections', down: 'Not responding' } as const;
 
-export function StatusPill({ mode, meta, now }: { mode: Mode; meta: Meta | null; now: number }) {
+export function StatusPill({ mode, meta, now, checkedAt = null }: { mode: Mode; meta: Meta | null; now: number; checkedAt?: number | null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -26,6 +26,7 @@ export function StatusPill({ mode, meta, now }: { mode: Mode; meta: Meta | null;
   const state = mode === 'replay' ? 'replay' : stale ? 'stale' : 'live';
   const title = state === 'replay' ? 'Replay' : state === 'stale' ? 'Data delayed' : 'Live';
   const sub = state === 'replay' ? replayLabel(meta.window.from, meta.window.to) : `Updated ${relative(generated, now)}`;
+  const checked = checkedAt && mode === 'live' ? `Checked for new data ${relative(checkedAt, Math.max(now, checkedAt))}.` : null;
 
   return (
     <div className="status-wrap" ref={ref}>
@@ -49,6 +50,7 @@ export function StatusPill({ mode, meta, now }: { mode: Mode; meta: Meta | null;
           <p className="pop-note">
             NASA publishes detections about three hours after each satellite pass. FireWatch checks for new data every 15 minutes.
           </p>
+          {checked && <p className="pop-note">{checked}</p>}
           <p className="pop-note">Data: NASA FIRMS. Place names: GeoNames (CC BY 4.0).</p>
         </div>
       )}

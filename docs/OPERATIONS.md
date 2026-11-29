@@ -1,0 +1,79 @@
+# Running FireWatch
+
+## How the site updates
+
+`.github/workflows/deploy.yml` fetches NASA FIRMS, rescores everything, rebuilds the site
+and publishes it to GitHub Pages. It runs:
+
+- on GitHub's schedule at minutes 7, 22, 37 and 52 of each hour
+- on every push to `main`
+- whenever it is triggered by hand or by an external cron (below)
+
+An open browser tab checks for a new run every 2 minutes, and when the tab regains focus.
+It downloads the data only when a new run has been published. Requests carry a
+cache-busting query string, so the 10-minute GitHub Pages cache never serves stale data.
+
+### Make the refresh reliable: add an external trigger (recommended, free)
+
+GitHub's scheduler is best-effort: it can delay or skip scheduled runs, especially on
+quiet repositories and at the top of the hour. On 2026-11-28 it did not fire at all in
+the first hours after launch. A free external cron fixes this:
+
+1. GitHub → Settings → Developer settings → Fine-grained personal access tokens →
+   **Generate new token**. Repository access: only `Out-of-this-World`. Permissions:
+   **Actions: Read and write**. Expiry: one year.
+2. Create a free account at https://cron-job.org and add a job:
+   - URL: `https://api.github.com/repos/ahmed-naeem99/Out-of-this-World/actions/workflows/deploy.yml/dispatches`
+   - Method: `POST`, every 15 minutes
+   - Headers: `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`
+   - Body: `{"ref":"main"}`
+3. The job should return `204`. Runs then appear under Actions as `workflow_dispatch`.
+
+The deploy workflow has `concurrency: deploy`, so overlapping triggers queue rather than
+collide.
+
+### Is it working?
+
+- The status pill shows "Live, Updated N min ago". It turns to **Data delayed** after 3 hours.
+- Each deploy ends with a `smoke` job that fails if the published data is over an hour old.
+- `gh run list --workflow deploy.yml` lists recent runs and their trigger.
+
+## Secrets
+
+`NASA_FIRMS_API_KEY` (repository secret). Locally, put it in a root `.env` (git-ignored).
+"Invalid MAP_KEY" in a failed run means the secret needs replacing.
+
+## Yearly maintenance
+
+| Task | Command |
+|---|---|
+| Rebuild the heat-source mask | download the archives (analysis/README.md), then `pipeline/.venv/bin/firewatch mask analysis/data/raw/firms_country/viirs-snpp_20*_*.csv` |
+| Re-check the scoring | `pipeline/.venv/bin/python analysis/retune_weights.py` (and keep `tests/test_validation_regression.py` green) |
+
+## Adding a past fire
+
+1. Download that year's FIRMS country archives (analysis/README.md).
+2. Add an entry to `REPLAYS` in `analysis/build_replays.py`: id, title, one-sentence
+   summary, `window_end`, `days`, bounding box, a peak hour for the wind field, and the
+   archive files per sensor.
+3. Run `pipeline/.venv/bin/python analysis/build_replays.py`. This writes
+   `data/replays/<id>/` and the index.
+4. Keep the box tight. The replay JSON should stay under about 600 KB gzipped (the NWT
+   2023 week is about 490 KB).
+
+## External services the browser calls
+
+All are free and need no key. Each degrades gracefully: the panel says "unavailable" and
+the rest of the app keeps working.
+
+| Feature | Service |
+|---|---|
+| Basemaps | OpenFreeMap (OpenStreetMap data), Esri World Imagery |
+| Weather at a fire; past weather | Open-Meteo forecast and ERA5 archive APIs |
+| Smoke at a fire | Open-Meteo air quality (CAMS) |
+| Fire danger and fuel type | CWFIS GeoServer, Natural Resources Canada |
+| Smoke forecast and radar layers | Environment and Climate Change Canada GeoMet |
+| Live and past satellite imagery | NASA GIBS (GOES GeoColor, VIIRS true colour) |
+
+The pipeline itself calls NASA FIRMS (key) and Open-Meteo (the wind grid, at most every
+3 hours, to stay inside the free tier).
