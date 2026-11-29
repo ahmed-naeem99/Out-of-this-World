@@ -12,7 +12,7 @@ Live: https://ahmed-naeem99.github.io/Out-of-this-World/
 
 ## Read first
 `docs/SPEC.md` (v1 approved; § 13 deviations; § 14 v1.1) · `docs/VALIDATION.md` (what the
-score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERATIONS.md` (refresh triggers, maintenance, adding a past fire) · `README.md`.
+score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERATIONS.md` (refresh triggers, maintenance, adding a past fire) · `docs/V2_PLAN.md` (audit + v2 milestones, decisions) · `README.md`.
 
 ## Architecture
 - `pipeline/` Python package `firewatch` runs in GitHub Actions every 15 min (`deploy.yml`):
@@ -40,6 +40,9 @@ score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERAT
   validated 6 h scoring units (`cluster(df, continuity=False)`). Don't score merged events:
   it fails the winter false-positive regression test.
 - GitHub's schedule is unreliable. The external cron-job.org trigger is documented in OPERATIONS.md.
+- Python deps are pinned in `pipeline/requirements*.txt` (CI installs those; ranges live in
+  pyproject.toml). State files beside the store (`wind.json`, `sensors.json`) persist via the
+  `data` branch: anything written to the store folder survives between runs.
 - pandas 3 datetimes may not be ns: use `detections.to_epoch_seconds`, never `astype(int64)//1e9`.
 
 ## Conventions

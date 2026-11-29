@@ -3,7 +3,7 @@ import type { Meta, Mode } from '../data/types';
 import { replayLabel } from '../lib/labels';
 import { isStale, relative } from '../lib/time';
 
-const STATUS = { ok: 'Receiving', empty: 'No detections', down: 'Not responding' } as const;
+const STATUS = { ok: 'Receiving', empty: 'No detections', down: 'Not responding', offline: 'No data for 7+ days' } as const;
 
 export function StatusPill({ mode, meta, now, checkedAt = null }: { mode: Mode; meta: Meta | null; now: number; checkedAt?: number | null }) {
   const [open, setOpen] = useState(false);

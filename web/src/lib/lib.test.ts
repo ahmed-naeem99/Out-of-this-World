@@ -30,6 +30,18 @@ describe('decode', () => {
     expect(d.windowEnd).toBe(Date.parse('2025-08-17T23:59:59Z'));
   });
 
+  it('flags raw detections inside known heat sources', () => {
+    const d = decode(payload());
+    expect(d.raw.map((r) => r.masked)).toEqual([false, false, false, true, false, false]);
+  });
+
+  it('reads older payloads without the heat-source flag', () => {
+    const p = payload();
+    const raw: Partial<typeof p.raw> = { ...p.raw };
+    delete raw.m;
+    expect(decode({ ...p, raw } as never).raw.every((r) => r.masked === false)).toBe(true);
+  });
+
   it('rejects an unknown payload version', () => {
     expect(() => decode({ ...payload(), version: 2 } as never)).toThrow(/version/);
   });

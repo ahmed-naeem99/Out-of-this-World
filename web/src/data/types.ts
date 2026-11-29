@@ -29,6 +29,8 @@ export interface Payload {
     c: ConfLevel[];
     frp: (number | null)[];
     px: number[];
+    /** 1 = inside the persistent heat-source mask; absent in older payloads */
+    m?: number[];
   };
 }
 
@@ -71,7 +73,8 @@ export interface ReplayInfo { id: string; title: string; summary: string; window
 export interface SensorStatus {
   id: string;
   label: string;
-  status: 'ok' | 'empty' | 'down';
+  /** offline: the feed has sent no Canadian detections for 7+ days (NASA side) */
+  status: 'ok' | 'empty' | 'down' | 'offline';
   rows: number;
   latest_detection: string | null;
   error: string | null;
@@ -121,6 +124,8 @@ export interface Detection {
   frp: number | null;
   /** pixel footprint in km */
   px: number;
+  /** inside a known persistent heat source (flare, plant, mine) */
+  masked: boolean;
 }
 
 export interface Dataset {

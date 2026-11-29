@@ -236,3 +236,75 @@ def test_replay_manifest_lists_past_fires():
     for r in idx:
         assert {"id", "title", "summary", "window_end", "bbox", "days"} <= set(r)
         assert (REPO / "data" / "replays" / r["id"]).is_dir()
+
+
+# ---------------------------------------------------------------- v2 M0
+def test_raw_detections_flag_known_heat_sources():
+    from firewatch.export import build_payload
+    from firewatch.static_mask import StaticMask, cell_index
+
+    i, j = cell_index(np.array([55.0]), np.array([-115.0]))
+    mask = StaticMask({(int(i[0]), int(j[0]))})
+    df = frame(
+        det("VIIRS_NOAA20_NRT", 55.0, -115.0, "2025-08-15 10:00", "h", 20),
+        det("VIIRS_NOAA20_NRT", 60.0, -120.0, "2025-08-15 11:00", "h", 20),
+    )
+    raw = build_payload(df, mask, now=ts("2025-08-15 12:00"), mode="live", days=8)["raw"]
+    flags = dict(zip(raw["lat"], raw["m"], strict=True))
+    assert flags == {55.0: 1, 60.0: 0}
+
+
+def test_sensor_state_marks_a_feed_offline_after_seven_days_without_data(tmp_path):
+    from firewatch import pipeline
+
+    now = ts("2026-11-28 12:00")
+    path = tmp_path / "sensors.json"
+    store = frame(det("VIIRS_NOAA20_NRT", 55.0, -115.0, "2026-11-28 10:00", "h", 20))
+    # first sighting of the state: nothing is offline yet, we have not watched long enough
+    state = pipeline.update_sensor_state(path, store, now)
+    status = {s["id"]: s for s in pipeline._sensor_status(store, {}, state, now)}
+    assert status["VIIRS_SNPP_NRT"]["status"] == "empty"
+    assert status["VIIRS_NOAA20_NRT"]["status"] == "ok"
+    # eight days later, still nothing from S-NPP while NOAA-20 keeps reporting
+    later = now + 8 * 86400
+    store2 = frame(det("VIIRS_NOAA20_NRT", 55.0, -115.0, "2026-12-06 10:00", "h", 20))
+    state = pipeline.update_sensor_state(path, store2, later)
+    status = {s["id"]: s for s in pipeline._sensor_status(store2, {}, state, later)}
+    assert status["VIIRS_SNPP_NRT"]["status"] == "offline"
+    assert status["VIIRS_NOAA20_NRT"]["status"] == "ok"
+    assert state["VIIRS_NOAA20_NRT"]["last_seen"] == ts("2026-12-06 10:00")
+
+
+def test_a_failing_feed_stays_down_not_offline(tmp_path):
+    from firewatch import pipeline
+
+    now = ts("2026-11-28 12:00")
+    state = {"MODIS_NRT": {"last_seen": None, "since": now - 30 * 86400}}
+    status = {
+        s["id"]: s
+        for s in pipeline._sensor_status(frame(), {"MODIS_NRT": ("down", "HTTP 500")}, state, now)
+    }
+    assert status["MODIS_NRT"]["status"] == "down"
+
+
+@responses.activate
+def test_live_run_keeps_its_state_files_beside_the_store(tmp_path, fixtures_dir):
+    """CI saves the whole store folder on the `data` branch, so wind and sensor state live there."""
+    from firewatch import pipeline
+    from firewatch.firms import FirmsClient
+    from firewatch.static_mask import StaticMask
+    from tests.test_export_and_pipeline import FAKE_WIND, _register_all
+
+    _register_all(fixtures_dir)
+    store = tmp_path / "store" / "detections.csv.gz"
+    client = FirmsClient("K", retries=1, backoff=0, sleep=lambda s: None)
+    pipeline.run_live(
+        client,
+        store,
+        tmp_path / "site",
+        StaticMask.empty(),
+        now=ts("2026-11-28 12:00"),
+        wind_fetch=FAKE_WIND,
+    )
+    names = sorted(p.name for p in store.parent.iterdir())
+    assert names == ["detections.csv.gz", "sensors.json", "wind.json"]

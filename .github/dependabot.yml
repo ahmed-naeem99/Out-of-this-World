@@ -1,0 +1,19 @@
+# Weekly upgrade PRs. CI runs on each one; merge only when it is green.
+# The scheduled deploy installs the exact versions in pipeline/requirements.txt,
+# so nothing changes on the live site until one of these PRs is merged.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /pipeline
+    schedule: { interval: weekly, day: monday }
+    groups:
+      python: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly, day: monday }
+    groups:
+      web-minor:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

@@ -58,6 +58,10 @@ def build_payload(
         "px": [
             round(float(np.sqrt(a * b)), 2) for a, b in zip(df["scan"], df["track"], strict=True)
         ],
+        # 1 = inside the persistent heat-source mask (flare, plant, mine)
+        "m": [int(v) for v in mask.contains(df["lat"].to_numpy(), df["lon"].to_numpy())]
+        if len(df)
+        else [],
     }
     ev = {
         k: []

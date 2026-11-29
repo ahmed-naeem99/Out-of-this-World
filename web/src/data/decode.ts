@@ -34,6 +34,7 @@ export function decode(p: Payload): Dataset {
     conf: r.c[i]!,
     frp: r.frp[i] ?? null,
     px: r.px?.[i] ?? 0.375,
+    masked: r.m?.[i] === 1,
   }));
   const generatedAt = Date.parse(p.generated_at);
   return { mode: p.mode, generatedAt, windowEnd: generatedAt, t0, events, raw, breakdown: p.breakdown };
