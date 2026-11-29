@@ -1,6 +1,6 @@
-import { useEffect, useId, useMemo } from 'react';
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { histogram } from '../lib/mapgeo';
-import { formatUtc } from '../lib/time';
+import { formatUtc, formatUtcShort } from '../lib/time';
 import { useApp } from '../state/store';
 
 interface Props { items: { t: number }[]; since: number; until: number }
@@ -16,6 +16,7 @@ export function Timeline({ items, since, until }: Props) {
   const max = Math.max(1, ...bins);
   const at = cursor ?? until;
   const frac = until > since ? (at - since) / (until - since) : 1;
+  const [hover, setHover] = useState<number | null>(null); // fraction of the track under the pointer
 
   useEffect(() => {
     if (!playing) return;
@@ -46,13 +47,31 @@ export function Timeline({ items, since, until }: Props) {
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>
         )}
       </button>
-      <div className="tl-track">
+      <div
+        className="tl-track"
+        onPointerMove={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          if (box.width > 0) setHover(Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)));
+        }}
+        onPointerLeave={() => setHover(null)}
+      >
         <svg className="tl-bars" viewBox={`0 0 ${BINS} 20`} preserveAspectRatio="none" aria-hidden="true">
           {bins.map((v, i) => (
             <rect key={i} x={i + 0.1} width={0.8} y={20 - (v ? 1.5 + (v / max) * 18.5 : 0.4)} height={v ? 1.5 + (v / max) * 18.5 : 0.4}
               className={i / BINS <= frac ? 'past' : 'future'} />
           ))}
         </svg>
+        <div className="tl-head" style={{ left: `${Math.round(frac * 10000) / 100}%` }} aria-hidden="true" />
+        {hover !== null && (() => {
+          const bin = Math.min(BINS - 1, Math.floor(hover * BINS));
+          const n = bins[bin] ?? 0;
+          return (
+            <div className="tl-peek" role="status" aria-label="Time under pointer" style={{ left: `${hover * 100}%`, '--h': hover } as CSSProperties}>
+              <strong>{formatUtcShort(since + hover * (until - since))}</strong>
+              <span>{n === 1 ? '1 detection' : `${n.toLocaleString()} detections`}</span>
+            </div>
+          );
+        })()}
         <label htmlFor={`${id}-r`} className="visually-hidden">Time shown on the map</label>
         <input
           id={`${id}-r`}
@@ -74,7 +93,7 @@ export function Timeline({ items, since, until }: Props) {
         </div>
       </div>
       <div className="tl-now">
-        <strong>{cursor === null ? 'Latest' : formatUtc(at).replace(/^\w+ /, '').replace(' UTC', '')}</strong>
+        <strong>{cursor === null ? 'Latest' : formatUtcShort(at)}</strong>
         {cursor !== null && (
           <button className="btn quiet" onClick={() => { setPlaying(false); setCursor(null); }}>Jump to latest</button>
         )}

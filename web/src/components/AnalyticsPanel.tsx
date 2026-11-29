@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useId, useState } from 'react';
 import { PRESETS, formatBbox, isPreset, presetFor, validateAoi, type AoiInputs } from '../lib/aoi';
 import { CONF, TIER } from '../lib/labels';
@@ -72,6 +73,7 @@ export function AnalyticsPanel({ counts, shown, spark, unit }: Props) {
           <fieldset className="group">
             <legend>Time range</legend>
             <div className="segmented" role="radiogroup" aria-label="Time range">
+              <span className="seg-thumb" aria-hidden="true" style={{ '--i': RANGES.indexOf(range), '--n': RANGES.length } as CSSProperties} />
               {RANGES.map((r: RangeKey) => (
                 <label key={r} className="seg">
                   <input type="radio" name={`${id}-range`} aria-label={RANGE_LONG[r]} checked={range === r} onChange={() => setRange(r)} />

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "project": {
+    "name": "firewatch-web",
+    "productType": null,
+    "stack": [
+      "react",
+      "vite"
+    ]
+  },
+  "sources": {
+    "tokens": [],
+    "components": [],
+    "assets": [],
+    "instructions": []
+  },
+  "design": {
+    "colorMode": "unknown",
+    "colors": {},
+    "typography": {},
+    "spacing": {},
+    "radius": {},
+    "shadows": {},
+    "motion": {},
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [
+      "Red/orange/amber mean fire severity only (Confirmed/Active/Potential); chrome stays neutral",
+      "Every number in the UI traces to a score breakdown entry",
+      "Plain CSS with tokens in src/styles/app.css; no Tailwind or shadcn runtime",
+      "Keyboard access, visible focus, reduced motion",
+      "Panels must not cover the map more than needed"
+    ],
+    "avoid": [
+      "decorative gradients",
+      "glass/backdrop blur",
+      "extra cards around cards",
+      "all-caps eyebrow labels",
+      "new colours outside the token set"
+    ]
+  },
+  "decisions": [],
+  "evidence": [
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:vite",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-11-29T20:18:53.261Z"
+}
