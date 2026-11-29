@@ -9,6 +9,7 @@ Not part of the deployed app.
 | `evaluate_algorithm.py` | Precision/recall of a weight set |
 | `optimize_weights.py` | Original grid search (superseded: it optimised F1 on a 98%-positive set) |
 | `retune_weights.py` | **Current** causal re-validation and weight trade-off (docs/VALIDATION.md) |
+| `build_replays.py` | Cuts past-fire weeks out of the archives into `data/replays/` |
 | `visualize_labels.py`, `generate_wbnp_report.py` | Plots and the PDF in `docs/reports/` |
 | `data/labeled_dataset.csv.gz` | 715,552 labelled clusters (pandas reads it directly) |
 

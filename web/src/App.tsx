@@ -1,22 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnalyticsPanel } from './components/AnalyticsPanel';
 import { Bell } from './components/Bell';
-import { LayerSwitch, Legend, ModeSwitch } from './components/Chrome';
+import { LayerSwitch, Legend } from './components/Chrome';
 import { DetailDrawer } from './components/DetailDrawer';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { MapView } from './components/MapView';
+import { LayersPanel } from './components/LayersPanel';
+import { MapView, type ShapeItem } from './components/MapView';
+import { PastFires } from './components/PastFires';
 import { StatusPill } from './components/StatusPill';
-import type { ConfLevel, Detection, Tier } from './data/types';
+import { Timeline } from './components/Timeline';
+import { loadReplayIndex } from './data/load';
+import type { ConfLevel, Detection, ReplayInfo, Tier } from './data/types';
 import { useDataset } from './data/useDataset';
 import { newAlerts, readLastSeen, writeLastSeen } from './lib/bell';
 import { filterEvents, filterRaw, sparkline, tierCounts } from './lib/filter';
-import { replayLabel } from './lib/labels';
-import { RANGE_DAYS, RANGE_LABELS, anchorFor, formatUtc, sinceFor } from './lib/time';
+import { detectionsOf, toGrid } from './lib/mapgeo';
+import { RANGE_DAYS, RANGE_LONG, anchorFor, sinceFor } from './lib/time';
 import { useApp } from './state/store';
 
 const ALL_TIERS = new Set<Tier>([1, 2, 3]);
 const ALL_CONF = new Set<ConfLevel>([1, 2, 3]);
-const BINS = { '24h': 24, '3d': 18, '7d': 28 } as const;
+const BINS = { '6h': 24, '12h': 24, '24h': 24, '3d': 18, '7d': 28 } as const;
+const H = 3_600_000;
 
 function useNow(live: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -30,47 +35,75 @@ function useNow(live: boolean) {
 
 export default function App() {
   const s = useApp();
-  const { status, data, retry, ...rest } = useDataset(s.mode);
+  const source = s.mode === 'replay' && s.replayId ? s.replayId : 'live';
+  const { status, data, retry, checkedAt, ...rest } = useDataset(source);
   const now = useNow(s.mode === 'live');
   const [seenTick, setSeenTick] = useState(0);
+  const [replays, setReplays] = useState<ReplayInfo[]>([]);
+  useEffect(() => {
+    loadReplayIndex().then(setReplays);
+  }, []);
 
-  const view = useMemo(() => {
+  // Window of data for the current range (independent of the playhead)
+  const base = useMemo(() => {
     if (!data) return null;
     const ds = data.dataset;
     const anchor = anchorFor(s.mode, ds.windowEnd, now);
     const since = sinceFor(s.range, anchor);
-    const inWindow = filterEvents(ds.events, { tiers: ALL_TIERS, since, until: anchor, bbox: s.aoi });
-    const events = inWindow.filter((e) => s.tiers.includes(e.tier as 1 | 2 | 3));
-    const raw = s.layer === 'raw' ? filterRaw(ds.raw, { since, until: anchor, bbox: s.aoi, conf: ALL_CONF }) : [];
-    const spark = sparkline(s.layer === 'raw' ? raw : events, since, anchor, BINS[s.range]);
-    return { anchor, since, events, raw, counts: tierCounts(inWindow), spark };
-  }, [data, s.mode, s.range, s.aoi, s.tiers, s.layer, now]);
+    const inRange = filterEvents(ds.events, { tiers: ALL_TIERS, since, until: anchor, bbox: s.aoi });
+    const chosen = inRange.filter((e) => s.tiers.includes(e.tier as 1 | 2 | 3));
+    const idx = new Set<number>();
+    const shapes: ShapeItem[] = [];
+    for (const e of chosen) {
+      const b = ds.breakdown[e.id];
+      b?.detections.forEach((i) => idx.add(i));
+      if (b?.shape) shapes.push({ id: e.id, lat: e.lat, lon: e.lon, tier: e.tier, shape: b.shape });
+    }
+    const activity = detectionsOf(ds.raw, [...idx]).filter((d) => d.t >= since && d.t <= anchor);
+    const rawInRange = filterRaw(ds.raw, { since, until: anchor, bbox: s.aoi, conf: ALL_CONF });
+    return { anchor, since, inRange, chosen, activity, shapes, rawInRange };
+  }, [data, s.mode, s.range, s.aoi, s.tiers, now]);
+
+  // What the map shows at the playhead
+  const view = useMemo(() => {
+    if (!base || !data) return null;
+    const until = Math.min(s.cursor ?? base.anchor, base.anchor);
+    const since = until - RANGE_DAYS[s.range] * 24 * H;
+    const atCursor = s.cursor === null;
+    const events = atCursor ? base.chosen : filterEvents(base.chosen, { tiers: ALL_TIERS, since, until, bbox: null });
+    const counts = tierCounts(atCursor ? base.inRange : filterEvents(base.inRange, { tiers: ALL_TIERS, since, until, bbox: null }));
+    const raw = s.layer === 'raw' ? base.rawInRange.filter((d) => d.t <= until) : [];
+    const spark = sparkline(s.layer === 'raw' ? base.rawInRange : base.chosen, base.since, base.anchor, BINS[s.range]);
+    return { until, events, counts, raw, spark };
+  }, [base, data, s.cursor, s.range, s.layer]);
 
   const alerts = useMemo(() => {
-    if (!data || !view) return [];
+    if (!data || !base) return [];
     void seenTick;
-    return newAlerts(data.dataset.events, { lastSeen: readLastSeen(s.mode), anchor: view.anchor, bbox: s.aoi });
-  }, [data, view, s.mode, s.aoi, seenTick]);
+    return newAlerts(data.dataset.events, { lastSeen: readLastSeen(s.mode), anchor: base.anchor, bbox: s.aoi });
+  }, [data, base, s.mode, s.aoi, seenTick]);
 
   const markSeen = useCallback(() => {
-    if (!view) return;
-    writeLastSeen(s.mode, view.anchor);
+    if (!base) return;
+    writeLastSeen(s.mode, base.anchor);
     setSeenTick((t) => t + 1);
-  }, [s.mode, view]);
+  }, [s.mode, base]);
 
   useEffect(() => {
     document.title = alerts.length ? `(${alerts.length}) FireWatch` : 'FireWatch';
   }, [alerts.length]);
 
+  const wind = useMemo(() => (data?.wind ? toGrid(data.wind) : null), [data]);
   const selected = data?.dataset.events.find((e) => e.id === s.selected) ?? null;
   const breakdown = selected ? data?.dataset.breakdown[selected.id] : undefined;
   const highlight: Detection[] = useMemo(
-    () => (breakdown && data ? breakdown.detections.map((i) => data.dataset.raw[i]).filter((d): d is Detection => !!d) : []),
+    () => (breakdown && data ? detectionsOf(data.dataset.raw, breakdown.detections) : []),
     [breakdown, data],
   );
 
   const shown = s.layer === 'validated' ? (view?.events.length ?? 0) : (view?.raw.length ?? 0);
   const meta = data?.meta ?? null;
+  const replay = s.mode === 'replay' ? meta?.replay : undefined;
   const theme = s.layer === 'raw' ? 'theme-raw' : 'theme-validated';
 
   return (
@@ -85,36 +118,44 @@ export default function App() {
           </div>
         </div>
         <div className="nav-controls">
-          <StatusPill mode={s.mode} meta={meta} now={now} />
-          <ModeSwitch mode={s.mode} />
+          <StatusPill mode={s.mode} meta={meta} now={now} checkedAt={checkedAt} />
+          <PastFires />
           <LayerSwitch layer={s.layer} />
-          <Bell alerts={alerts} now={view?.anchor ?? now} onSeen={markSeen} />
+          <Bell alerts={alerts} now={base?.anchor ?? now} onSeen={markSeen} />
         </div>
       </header>
 
       <main className="stage">
         <ErrorBoundary fallback={<p className="map-error" role="alert">The map stopped working. Reload the page to try again.</p>}>
-        <MapView
-          events={view?.events ?? []}
-          raw={view?.raw ?? []}
-          highlight={highlight}
-          layer={s.layer}
-          basemap={s.basemap}
-          selected={selected}
-          aoi={s.aoi}
-          drawing={s.drawing}
-          onSelect={s.select}
-          onDrawn={s.setAoi}
-        />
+          <MapView
+            events={view?.events ?? []}
+            raw={view?.raw ?? []}
+            activity={s.layer === 'validated' ? (base?.activity ?? []) : []}
+            shapes={s.layer === 'validated' ? (base?.shapes ?? []) : []}
+            highlight={highlight}
+            layer={s.layer}
+            basemap={s.basemap}
+            mode={s.mode}
+            selected={selected}
+            aoi={s.aoi}
+            drawing={s.drawing}
+            t0={data?.dataset.t0 ?? 0}
+            until={view?.until ?? now}
+            overlays={s.overlays}
+            smokeHour={s.smokeHour}
+            wind={wind}
+            onSelect={s.select}
+            onDrawn={s.setAoi}
+          />
         </ErrorBoundary>
 
-        {s.mode === 'replay' && meta && (
+        {replay && (
           <div className="banner" role="status">
             <span className="long">
-              Replaying the {replayLabel(meta.window.from, meta.window.to)} fire week, real NASA data. Times count back from {formatUtc(Date.parse(meta.window.to))}.
+              <strong>{replay.title}.</strong> {replay.summary} Real NASA satellite data, replayed.
             </span>
-            <span className="short">Replay of {replayLabel(meta.window.from, meta.window.to)}</span>
-            <button className="btn on-dark" onClick={() => s.setMode('live')}>Back to live</button>
+            <span className="short">{replay.title}</span>
+            <button className="btn on-dark" onClick={() => s.setReplay(null)}>Back to live</button>
           </div>
         )}
 
@@ -129,21 +170,38 @@ export default function App() {
             </div>
           )}
 
-          {status === 'ready' && shown === 0 && (
+          {status === 'ready' && shown === 0 && s.cursor === null && (
             <div className="panel notice">
               <p>
-                {s.layer === 'validated' ? 'No validated fires in this area' : 'No detections in this area'} in the last {RANGE_LABELS[s.range]}.
-                {s.mode === 'live' && RANGE_DAYS[s.range] < 7 ? ' Try a longer time range.' : ''}
+                {s.layer === 'validated' ? 'No validated fires in this area' : 'No detections in this area'} in the last {RANGE_LONG[s.range]}.
+                {RANGE_DAYS[s.range] < 7 ? ' Try a longer time range.' : ''}
               </p>
               <div className="row-actions">
-                {s.mode === 'live' && <button className="btn primary" onClick={() => s.setMode('replay')}>Show the Aug 2025 replay</button>}
+                {s.mode === 'live' && replays[0] && (
+                  <button className="btn primary" onClick={() => s.setReplay(replays[0]!.id)}>See a past fire: {replays[0].title}</button>
+                )}
                 {s.aoi && <button className="btn" onClick={() => s.setAoi(null)}>Clear area</button>}
               </div>
             </div>
           )}
         </div>
 
-        {selected && breakdown && <DetailDrawer event={selected} breakdown={breakdown} detections={highlight} now={view?.anchor ?? now} />}
+        <LayersPanel mode={s.mode} />
+
+        {base && (
+          <Timeline items={s.layer === 'raw' ? base.rawInRange : base.activity.length ? base.activity : base.rawInRange} since={base.since} until={base.anchor} />
+        )}
+
+        {selected && breakdown && (
+          <DetailDrawer
+            event={selected}
+            breakdown={breakdown}
+            detections={highlight}
+            now={base?.anchor ?? now}
+            t0={data?.dataset.t0 ?? 0}
+            historic={s.mode === 'replay'}
+          />
+        )}
         <Legend layer={s.layer} />
         {status === 'loading' && !data && <div className="loading" role="status">Loading fire data</div>}
       </main>

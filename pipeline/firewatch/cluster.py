@@ -19,7 +19,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-from .sensors import SCORED_FAMILIES, pair_threshold
+from .sensors import CONTINUITY_LINK, SCORED_FAMILIES, pair_threshold
 
 EARTH_RADIUS_KM = 6371.0088
 
@@ -50,8 +50,10 @@ def _pairs(xyz_a, t_a, xyz_b, t_b, same: bool, km: float, minutes: float) -> np.
     return np.column_stack([i[keep], j[keep]])
 
 
-def cluster(df: pd.DataFrame) -> np.ndarray:
-    """Return a dense cluster label per row; -1 for rows from unscored families (GOES)."""
+def cluster(df: pd.DataFrame, continuity: bool = True) -> np.ndarray:
+    """Return a dense cluster label per row; -1 for rows from unscored families (GOES).
+
+    continuity=False gives the validated scoring units (no multi-day link)."""
     n = len(df)
     labels = np.full(n, -1, dtype=np.int64)
     if n == 0:
@@ -73,6 +75,13 @@ def cluster(df: pd.DataFrame) -> np.ndarray:
         if len(p):
             rows.append(idx[a][p[:, 0]])
             cols.append(idx[b][p[:, 1]])
+
+    if continuity and len(idx["viirs"]) > 1:
+        km, minutes = CONTINUITY_LINK
+        p = _pairs(*pts["viirs"], *pts["viirs"], True, km, minutes)
+        if len(p):
+            rows.append(idx["viirs"][p[:, 0]])
+            cols.append(idx["viirs"][p[:, 1]])
 
     scored = np.flatnonzero(np.isin(fam, SCORED_FAMILIES))
     if len(scored) == 0:

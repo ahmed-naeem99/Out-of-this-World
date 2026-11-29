@@ -1,44 +1,66 @@
 # Using FireWatch
 
 FireWatch shows likely wildfires in Canada, found by NASA satellites and checked against
-each other. It updates about every 15 minutes.
+each other. Live data updates about every 15 minutes, and the page picks up new data on
+its own.
 
 ## The map
 
 - **Coloured circles are fires.** Dark red is a **Confirmed fire** (score 85–100),
   red-orange an **Active alert** (60–84), amber a **Potential anomaly** (40–59).
-  Bigger circles have higher scores.
-- **Numbered circles are groups.** Click one to zoom in.
-- **A dark outline marks a known heat source.** The fire sits where satellites have seen
-  heat year after year, such as a gas flare, plant or mine, so its score is reduced.
-  It is still shown, because real fires happen there too.
-- **Click a fire** to see why it scored what it did: which satellites saw it, how much
-  each added, and any reduction. "Open in NASA FIRMS" shows the raw detections on
-  NASA's own map.
+  Numbered circles are groups: click one to zoom in.
+- **Zoomed out**, a glow shows where fires burn hardest.
+- **Zoomed in**, you see each satellite pixel at its real size (375 m for VIIRS),
+  coloured by age: white-hot when just seen, cooling to dark red after a few days.
+  Pixels from the last 6 hours glow.
+- **Rings** around a fire show how far it had spread by the end of each day, oldest
+  faint and newest strong. A **dark arrow** shows the direction it is moving.
+- **A dark outline on a circle marks a known heat source** (a gas flare, plant or mine
+  where satellites see heat year after year). Its score is reduced, but it is still shown.
+
+## The timeline (bottom)
+
+The bars count detections over the time range. Press **Play** to watch the fires grow
+pass by pass, or drag across the bars to see the map as it was at any moment.
+**Jump to latest** returns to now.
+
+## Clicking a fire
+
+The panel explains the fire:
+- **Official record:** the agency fire it matches, with its reported size and cause. For
+  past fires this comes from the National Fire Database. Live matching needs the agencies'
+  in-season lists.
+- **Score:** which satellites saw it and how much each added.
+- **Growth:** direction and speed of spread, and a chart of intensity and area per
+  satellite pass.
+- **Conditions now:** wind (with the next 24 hours), humidity, temperature, today's
+  national fire danger, and the fuel type. Past fires show the weather at the time.
+- **Smoke forecast here:** fine-particle levels over the next 48 hours.
+- **Nearby communities**, with distance and direction from the fire.
+- **Copy link to this fire** to share exactly this view.
 
 ## The panel on the left
 
-- **Time range:** fires seen in the last 24 hours, 3 days or 7 days.
-- **Confidence tier:** hide or show each tier. The numbers count fires in your area and
-  time range.
-- **Area:** pick a province or territory, draw a box on the map (click **Draw on map**,
-  then drag), or type coordinates. The count, the map and the bell all follow the area.
+- **Time range:** 6 h, 12 h, 24 h, 3 days or 7 days.
+- **Confidence tier:** show or hide each tier. Numbers count fires in your area and range.
+- **Area:** pick a province or territory, **Draw on map** (click it, then drag a box),
+  or type coordinates (the fields are always open and follow your choice).
 
 ## Along the top
 
-- **Live / Updated N min ago:** when the data last refreshed. **Data delayed** means
-  nothing new has arrived for over 3 hours. Click it to see which satellites are reporting.
-- **Live / Aug 2025 replay:** the replay shows a real week of heavy fires (Aug 10–17,
-  2025), useful when the live map is quiet in winter.
+- **Live / Updated N min ago:** when NASA data last refreshed. **Data delayed** means
+  nothing new for over 3 hours. Click it for each satellite's status.
+- **Past fires:** replay real fire weeks, such as Fort McMurray in May 2016 or the
+  Northwest Territories in August 2023, with the same tools. **Back to live** returns.
 - **Validated fires / Raw detections:** raw shows every heat detection NASA reported,
-  before FireWatch checks them. Compare the two to see what validation filters out.
-- **The bell** counts new Confirmed and Active fires in your area since you last opened
-  it. Click an item to jump to the fire.
+  before FireWatch checks it.
+- **The bell** counts new Confirmed and Active fires in your area since you last opened it.
 
-## Sharing a view
+## Map layers (right side)
 
-The address bar always describes what you are looking at: mode, layer, time range,
-tiers, area and selected fire. Copy the link to share exactly that view.
+Smoke forecast (with its own 48-hour play control), live satellite imagery, fire danger,
+burned areas, rain radar and animated wind. Smoke, danger, burned areas and radar are
+live only.
 
 ## Limits
 
@@ -46,4 +68,5 @@ tiers, area and selected fire. Copy the link to share exactly that view.
   is a monitoring aid, not an emergency service. In an emergency, follow your provincial
   wildfire agency.
 - Satellites can miss fires under thick smoke or cloud, and small fires between passes.
-- Coverage is Canada plus the US border strip.
+  Areas shown are satellite pixels with fire, not mapped burned area.
+- Coverage is Canada only.

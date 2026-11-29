@@ -37,6 +37,12 @@ FAMILY_THRESHOLDS: dict[str, tuple[float, int]] = {
 }
 
 
+# A fire burning for days is seen at nearly the same spot on consecutive days, but the gap
+# between the evening and next-morning passes exceeds the 6 h window above. This extra
+# VIIRS-to-VIIRS link keeps such a fire one event (scoring still uses only its latest 24 h).
+CONTINUITY_LINK: tuple[float, int] = (1.5, 36 * 60)
+
+
 def pair_threshold(a: str, b: str) -> tuple[float, int]:
     """Window for linking a detection of family `a` with one of family `b`.
 

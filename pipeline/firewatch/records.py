@@ -11,7 +11,13 @@ from .cluster import to_xyz_km
 from .detections import to_epoch_seconds
 
 WINDOW_BEFORE_DAYS = 45  # an event can be weeks into a reported fire
-WINDOW_AFTER_DAYS = 2  # satellites often see a fire before it is reported
+WINDOW_AFTER_DAYS = 2
+CAUSES = {
+    "H": "Human",
+    "N": "Lightning",
+    "L": "Lightning",
+    "U": "Undetermined",
+}  # satellites often see a fire before it is reported
 
 
 class Records:
@@ -61,6 +67,6 @@ class Records:
             "agency": str(r["agency"]),
             "start": str(r["start"])[:10],
             "size_ha": float(r["size_ha"]),
-            "cause": {"H": "Human", "N": "Lightning", "L": "Lightning", "U": "Undetermined"}.get(str(r["cause"])),
+            "cause": CAUSES.get(str(r["cause"])),
             "km": round(float(d[i]), 1),
         }

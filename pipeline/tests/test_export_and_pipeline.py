@@ -16,13 +16,10 @@ from tests.conftest import REPO, det, frame, ts
 
 N20, N21, MODIS = "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"
 SCHEMA = json.loads(Path(SCHEMA_PATH).read_text())
-FAKE_WIND = lambda: {
-    "lat": [50],
-    "lon": [-100],
-    "u": [1.0],
-    "v": [0.0],
-    "time": "2026-11-28T12:00Z",
-}  # noqa: E731
+
+
+def FAKE_WIND():
+    return {"lat": [50], "lon": [-100], "u": [1.0], "v": [0.0], "time": "2026-11-28T12:00Z"}
 
 
 def sample():

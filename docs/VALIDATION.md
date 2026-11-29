@@ -1,4 +1,4 @@
-# FireWatch scoring — validation (2026-11-28)
+# FireWatch scoring — validation (2026-11-28, updated 2026-11-29 for v1.1)
 
 What the shipped scoring does and doesn't do, measured on held-out years.
 Reproduce with `pipeline/.venv/bin/python analysis/retune_weights.py` (about 10 s);
@@ -12,7 +12,8 @@ raw numbers are in `analysis/data/retune_results.json`. The slow regression test
   fire point (built by `analysis/build_dataset.py` before this rebuild).
 - **Known false positives:** 8,208 clusters made only of detections that NASA flags as
   static land sources (FIRMS `type = 2`).
-- **Independent false positives:** 1,454 events built by the production pipeline from
+- **Independent false positives:** 1,242 events built by the production pipeline (v1.1 event
+  grouping) from
   every January–February VIIRS detection in Alberta and Saskatchewan, 2021–2023. There
   is no wildfire season then, and this set does not use NASA's static flag.
 - **Split:** tune on 2015–2019, report on **2021–2023** (no 2020 in the set).
@@ -35,7 +36,8 @@ raw numbers are in `analysis/data/retune_results.json`. The slow regression test
 | **Shipped v1 (0.60 / 0.20 / 0.05 + heat-source penalty)** | **91.8% / 98.1%** | **59.4% / 99.9%** | **28.5% / 100%** |
 | Max-recall alternative (0.90 / 0.05 / 0 + penalty) | 91.9% / 97.7% | 88.9% / 98.3% | 54.2% / 99.9% |
 
-Independent winter set, shipped scoring: **81.0%** rejected at Active, 21.3% at ≥ 40.
+Independent winter set, shipped scoring: **80.2%** rejected at Active, 21.1% at ≥ 40
+(81.0% with v1.0's event grouping; v1.1 links the same fire across days but scores it the same way).
 
 ### What this means in plain words
 
@@ -49,10 +51,10 @@ Independent winter set, shipped scoring: **81.0%** rejected at Active, 21.3% at 
 
 | VIIRS weight | Active recall | Static-FP rejected | Winter FP rejected |
 |---|---|---|---|
-| 0.6 (shipped) | 59.4% | 99.9% | 81.0% |
-| 0.7 | 59.4% | 99.9% | 73.4% |
-| 0.8 | 69.5% | 99.5% | 58.3% |
-| 0.9 | 88.9% | 98.3% | 21.3% |
+| 0.6 (shipped) | 59.4% | 99.9% | 80.2% |
+| 0.7 | 59.4% | 99.9% | 72.5% |
+| 0.8 | 69.5% | 99.5% | 56.7% |
+| 0.9 | 88.9% | 98.3% | 21.1% |
 
   The bars were ≥ 85% recall, ≥ 90% static rejection and ≥ 80% winter rejection. Getting
   past 60% recall at Active would need features the score doesn't use yet, such as fire

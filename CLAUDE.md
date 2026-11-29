@@ -6,21 +6,23 @@ Auto-loaded by Claude Code. Both founders: pull before a session, push after sig
 Near-real-time wildfire detection and validation for Canada. Raw NASA FIRMS thermal
 detections → spatio-temporal clustering → explainable confidence score with a
 persistent-heat-source penalty → static JSON → map. A public, live portfolio/demo
-(decided 2026-11-28); no accounts or alerts in v1.
+(decided 2026-11-28); no accounts or alerts yet (email one-time-code login is a later idea).
 
 Live: https://ahmed-naeem99.github.io/Out-of-this-World/
 
 ## Read first
-`docs/SPEC.md` (v1, approved; § 13 lists deviations) · `docs/VALIDATION.md` (what the
-score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `README.md` (run, test, maintain).
+`docs/SPEC.md` (v1 approved; § 13 deviations; § 14 v1.1) · `docs/VALIDATION.md` (what the
+score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERATIONS.md` (refresh triggers, maintenance, adding a past fire) · `README.md`.
 
 ## Architecture
 - `pipeline/` Python package `firewatch` runs in GitHub Actions every 15 min (`deploy.yml`):
   fetch FIRMS (Canada bbox, 2-day window) → merge into an 8-day store kept on the orphan
   `data` branch → cluster → score → write `web/public/data/{live,replay}/*.json` → build →
   GitHub Pages. No server, no database.
-- `web/` Vite + React 18 + TypeScript + MapLibre + Zustand. All filtering is client-side.
-  State is mirrored to the URL.
+- `web/` Vite + React 18 + TypeScript + MapLibre 6 + Zustand. All filtering is client-side.
+  State (incl. `replay`, `layers`) is mirrored to the URL. Timeline playback changes layer
+  filters only (feature property `tm` = minutes after t0); never re-upload data per frame.
+- Past fires: `data/replays/<id>/` built by `analysis/build_replays.py`; listed in `index.json`.
 - Secret: `NASA_FIRMS_API_KEY` (repo secret; locally in a root `.env`, git-ignored).
 
 ## Facts that are easy to get wrong
@@ -33,6 +35,11 @@ score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `README.md` 
 - The heat-source mask (`data/static_sources.json`) comes from FIRMS archives for Canada and
   the US, 2012–2025. It does not use NASA's static flag. Rebuild yearly.
 - Basemaps are OpenFreeMap (keyless). CARTO raster tiles now need an API key.
+- Coverage is clipped to Canada (`data/canada.geojson`). The FIRMS box also covers the US strip.
+- Events link the same fire across days (1.5 km / 36 h, VIIRS), but the SCORE comes from the
+  validated 6 h scoring units (`cluster(df, continuity=False)`). Don't score merged events:
+  it fails the winter false-positive regression test.
+- GitHub's schedule is unreliable. The external cron-job.org trigger is documented in OPERATIONS.md.
 - pandas 3 datetimes may not be ns: use `detections.to_epoch_seconds`, never `astype(int64)//1e9`.
 
 ## Conventions

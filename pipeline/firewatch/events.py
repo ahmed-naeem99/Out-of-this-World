@@ -24,7 +24,8 @@ def build_events(df: pd.DataFrame, mask: StaticMask, weights: dict | None = None
     if df.empty:
         return []
     df = df.reset_index(drop=True)
-    labels = cluster(df)
+    labels = cluster(df)  # fire identity: links the same fire across days
+    units = cluster(df, continuity=False)  # scoring units, exactly as validated
     in_mask = mask.contains(df["lat"].to_numpy(), df["lon"].to_numpy())
     events = []
     order = np.argsort(labels, kind="stable")
@@ -37,10 +38,20 @@ def build_events(df: pd.DataFrame, mask: StaticMask, weights: dict | None = None
             continue
         group = df.iloc[members]
         latest = int(group["t"].max())
-        recent_mask = group["t"].to_numpy() > latest - SCORING_WINDOW_S
-        recent = group[recent_mask]
-        persistent = bool(in_mask[members[recent_mask]].mean() > PERSISTENT_SHARE)
-        score, breakdown = score_event(recent, persistent, weights or WEIGHTS)
+        # score = best recent scoring unit, each scored on its own latest 24 h (as validated)
+        best = None
+        for unit in np.unique(units[members]):
+            rows = members[units[members] == unit]
+            unit_t = df["t"].to_numpy()[rows]
+            if unit_t.max() < latest - SCORING_WINDOW_S:
+                continue
+            recent_rows = rows[unit_t > unit_t.max() - SCORING_WINDOW_S]
+            persistent_u = bool(in_mask[recent_rows].mean() > PERSISTENT_SHARE)
+            s_u, b_u = score_event(df.iloc[recent_rows], persistent_u, weights or WEIGHTS)
+            if best is None or s_u > best[0]:
+                best = (s_u, b_u, persistent_u, recent_rows)
+        score, breakdown, persistent, recent_rows = best
+        recent = df.iloc[recent_rows]
         score = round(score, 1)
         frp = recent["frp"].fillna(-1.0).to_numpy()
         anchor = (

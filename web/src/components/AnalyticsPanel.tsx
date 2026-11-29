@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { PRESETS, formatBbox, isPreset, presetFor, validateAoi, type AoiInputs } from '../lib/aoi';
 import { CONF, TIER } from '../lib/labels';
-import { RANGE_LABELS } from '../lib/time';
+import { RANGE_LABELS, RANGE_LONG } from '../lib/time';
+import { RANGES } from '../lib/url';
 import type { RangeKey } from '../data/types';
 import { useApp } from '../state/store';
 import { Sparkline } from './Sparkline';
@@ -14,12 +15,20 @@ interface Props {
 }
 
 const EMPTY: AoiInputs = { latMin: '', latMax: '', lonMin: '', lonMax: '' };
+const fromBbox = (b: [number, number, number, number] | null): AoiInputs =>
+  b ? { lonMin: String(b[0]), latMin: String(b[1]), lonMax: String(b[2]), latMax: String(b[3]) } : EMPTY;
 
 export function AnalyticsPanel({ counts, shown, spark, unit }: Props) {
   const { range, tiers, aoi, drawing, setRange, toggleTier, setAoi, setDrawing } = useApp();
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 720);
-  const [typing, setTyping] = useState(false);
-  const [inputs, setInputs] = useState<AoiInputs>(EMPTY);
+  const [typing, setTyping] = useState(true);
+  const [inputs, setInputs] = useState<AoiInputs>(() => fromBbox(aoi));
+  const [lastAoi, setLastAoi] = useState(aoi);
+  if (aoi !== lastAoi) {
+    // keep the coordinate fields in step with presets and drawn boxes
+    setLastAoi(aoi);
+    setInputs(fromBbox(aoi));
+  }
   const [error, setError] = useState<string | null>(null);
   const id = useId();
   const preset = presetFor(aoi);
@@ -28,7 +37,6 @@ export function AnalyticsPanel({ counts, shown, spark, unit }: Props) {
     const r = validateAoi(inputs);
     if (!r.ok) return setError(r.error);
     setError(null);
-    setTyping(false);
     setAoi(r.bbox);
   };
   const field = (name: keyof AoiInputs, label: string, placeholder: string) => (
@@ -59,15 +67,16 @@ export function AnalyticsPanel({ counts, shown, spark, unit }: Props) {
 
       {open && (
         <>
-          <Sparkline values={spark} label={`${unit === 'fires' ? 'Fires' : 'Detections'} over the last ${RANGE_LABELS[range]}`} />
+          <Sparkline values={spark} label={`${unit === 'fires' ? 'Fires' : 'Detections'} over the last ${RANGE_LONG[range]}`} />
 
           <fieldset className="group">
             <legend>Time range</legend>
             <div className="segmented" role="radiogroup" aria-label="Time range">
-              {(Object.keys(RANGE_LABELS) as RangeKey[]).map((r) => (
+              {RANGES.map((r: RangeKey) => (
                 <label key={r} className="seg">
-                  <input type="radio" name={`${id}-range`} checked={range === r} onChange={() => setRange(r)} />
-                  <span>{RANGE_LABELS[r]}</span>
+                  <input type="radio" name={`${id}-range`} aria-label={RANGE_LONG[r]} checked={range === r} onChange={() => setRange(r)} />
+                  <span aria-hidden="true">{RANGE_LABELS[r]}</span>
+                  <span className="visually-hidden">{RANGE_LONG[r]}</span>
                 </label>
               ))}
             </div>
@@ -132,7 +141,7 @@ export function AnalyticsPanel({ counts, shown, spark, unit }: Props) {
               <button className={`btn ${drawing ? 'is-active' : ''}`} aria-pressed={drawing} onClick={() => setDrawing(!drawing)}>
                 {drawing ? 'Drag a box on the map' : 'Draw on map'}
               </button>
-              <button className="btn" aria-expanded={typing} onClick={() => setTyping(!typing)}>Enter coordinates</button>
+              <button className="btn" aria-expanded={typing} onClick={() => setTyping(!typing)}>{typing ? 'Hide coordinates' : 'Enter coordinates'}</button>
               {aoi && <button className="btn quiet" onClick={() => setAoi(null)}>Clear area</button>}
             </div>
             {typing && (

@@ -47,6 +47,11 @@ describe('time', () => {
     expect(anchorFor('replay', ANCHOR, 123)).toBe(ANCHOR);
   });
 
+  it('computes short range starts', () => {
+    expect(sinceFor('6h', ANCHOR)).toBe(ANCHOR - 6 * H);
+    expect(sinceFor('12h', ANCHOR)).toBe(ANCHOR - 12 * H);
+  });
+
   it('computes range starts', () => {
     expect(sinceFor('24h', ANCHOR)).toBe(ANCHOR - 24 * H);
     expect(sinceFor('3d', ANCHOR)).toBe(ANCHOR - 72 * H);
@@ -189,13 +194,19 @@ describe('breakdown', () => {
 
 describe('url state', () => {
   it('round-trips', () => {
-    const s = { ...DEFAULT_STATE, mode: 'replay' as const, layer: 'raw' as const, range: '3d' as const, tiers: [3, 2] as (1 | 2 | 3)[], aoi: [-120, 49, -110, 60] as [number, number, number, number], selected: 'abc' };
+    const s = { ...DEFAULT_STATE, mode: 'replay' as const, replayId: 'fort-mcmurray-2016', layer: 'raw' as const, range: '12h' as const, tiers: [3, 2] as (1 | 2 | 3)[], aoi: [-120, 49, -110, 60] as [number, number, number, number], selected: 'abc', overlays: ['smoke' as const, 'wind' as const] };
     expect(decodeState(encodeState(s))).toEqual({ ...s, tiers: [2, 3] });
+    expect(encodeState(s)).toContain('replay=fort-mcmurray-2016');
+    expect(encodeState(s)).toContain('layers=smoke,wind');
   });
 
   it('defaults when empty and ignores junk', () => {
     expect(decodeState('')).toEqual(DEFAULT_STATE);
-    expect(decodeState('?mode=nope&range=99d&tiers=7,x&aoi=1,2&layer=zzz')).toEqual(DEFAULT_STATE);
+    expect(decodeState('?mode=replay&replay=../etc&range=99d&tiers=7,x&aoi=1,2&layer=zzz&layers=nope')).toEqual(DEFAULT_STATE);
+  });
+
+  it('accepts all five time ranges', () => {
+    for (const r of ['6h', '12h', '24h', '3d', '7d']) expect(decodeState(`?range=${r}`).range).toBe(r);
   });
 
   it('keeps the default state out of the URL', () => {

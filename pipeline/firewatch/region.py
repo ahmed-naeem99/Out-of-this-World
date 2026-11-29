@@ -35,7 +35,7 @@ class Region:
     @classmethod
     def from_geojson(cls, path: Path) -> Region:
         f = json.loads(Path(path).read_text())
-        geom = f["geometry"] if "geometry" in f else f
+        geom = f.get("geometry", f)
         coords = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
         polys = [[np.asarray(r, dtype=float) for r in poly] for poly in coords]
         return cls(polys, f.get("properties", {}).get("name", "region"))

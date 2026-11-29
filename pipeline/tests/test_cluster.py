@@ -51,8 +51,28 @@ def test_viirs_pair_beyond_distance_threshold_does_not_link():
 
 
 def test_viirs_pair_beyond_time_threshold_does_not_link():
+    # 3 km apart: inside the 5 km window but outside the 1.5 km continuity link
     df = frame(
-        det(N20, 55.0, -115.0, "2025-08-15 10:00"), det(N21, 55.0, -115.0, "2025-08-15 16:01")
+        det(N20, 55.0, -115.0, "2025-08-15 10:00"),
+        det(N21, north_km(55.0, 3.0), -115.0, "2025-08-15 16:01"),
+    )
+    assert not same(cluster(df), 0, 1)
+
+
+def test_fire_seen_on_consecutive_days_at_the_same_spot_is_one_event():
+    # the overnight gap between passes is > 6 h; continuity links the same spot up to 36 h
+    df = frame(
+        det(N20, 55.0, -115.0, "2025-08-15 20:00"),
+        det(N21, north_km(55.0, 1.2), -115.0, "2025-08-16 09:30"),
+        det(N20, north_km(55.0, 2.0), -115.0, "2025-08-17 08:00"),
+    )
+    labels = cluster(df)
+    assert same(labels, 0, 1) and same(labels, 1, 2)
+
+
+def test_continuity_does_not_reach_two_days_back():
+    df = frame(
+        det(N20, 55.0, -115.0, "2025-08-15 08:00"), det(N21, 55.0, -115.0, "2025-08-16 20:30")
     )
     assert not same(cluster(df), 0, 1)
 

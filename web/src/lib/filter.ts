@@ -4,8 +4,12 @@ import { inBbox } from './aoi';
 export interface EventFilter { tiers: Set<Tier>; since: number; until: number; bbox: Bbox | null }
 export interface RawFilter { since: number; until: number; bbox: Bbox | null; conf: Set<ConfLevel> }
 
+/** A fire is shown when it had started by `until` and was still being detected after `since`
+ *  (so scrubbing the timeline back shows fires as they were then). */
 export const filterEvents = (events: FireEvent[], f: EventFilter) =>
-  events.filter((e) => e.tier > 0 && f.tiers.has(e.tier) && e.t >= f.since && e.t <= f.until && inBbox(e.lat, e.lon, f.bbox));
+  events.filter(
+    (e) => e.tier > 0 && f.tiers.has(e.tier) && e.firstSeen <= f.until && e.t >= f.since && inBbox(e.lat, e.lon, f.bbox),
+  );
 
 export const filterRaw = (raw: Detection[], f: RawFilter) =>
   raw.filter((d) => f.conf.has(d.conf) && d.t >= f.since && d.t <= f.until && inBbox(d.lat, d.lon, f.bbox));

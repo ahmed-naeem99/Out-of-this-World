@@ -1,9 +1,11 @@
 name: Update data and deploy
 
 # Every 15 minutes: fetch NASA FIRMS, rescore, rebuild the static site, publish to Pages.
+# Off-peak minutes: GitHub delays or drops scheduled runs at :00/:15/:30/:45, when load peaks.
+# Backup trigger (recommended): an external cron calling workflow_dispatch, see docs/OPERATIONS.md.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   push:
     branches: [main]
   workflow_dispatch:
@@ -45,7 +47,7 @@ jobs:
           NASA_FIRMS_API_KEY: ${{ secrets.NASA_FIRMS_API_KEY }}
         run: firewatch live --store data-store/detections.csv.gz --out web/public/data
 
-      - name: Score the replay week
+      - name: Score the historic replays
         run: firewatch replay --out web/public/data
 
       - name: Save the store (single orphan commit on `data`)

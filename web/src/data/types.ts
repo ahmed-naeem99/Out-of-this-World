@@ -28,7 +28,28 @@ export interface Payload {
     s: number[];
     c: ConfLevel[];
     frp: (number | null)[];
+    px: number[];
   };
+}
+
+export interface FireShape {
+  hull: [number, number][];
+  rings: { day: string; hull: [number, number][] }[];
+  spread: { direction: string; bearing: number; km_per_day: number } | null;
+  /** per satellite pass: [minutes after t0, detections, total FRP (MW), cumulative pixel area (ha)] */
+  series: [number, number, number, number][];
+}
+
+export interface Nearby { name: string; km: number; direction: string; population: number | null }
+
+export interface OfficialRecord {
+  fire_id: string;
+  name: string | null;
+  agency: string;
+  start: string;
+  size_ha: number;
+  cause: string | null;
+  km: number;
 }
 
 export interface WireBreakdown {
@@ -38,7 +59,14 @@ export interface WireBreakdown {
   weight_set: string;
   overpasses?: number;
   detections: number[];
+  shape?: FireShape;
+  nearby?: Nearby[];
+  record?: OfficialRecord | null;
 }
+
+export interface Wind { lat: number[]; lon: number[]; u: number[]; v: number[]; time: string }
+
+export interface ReplayInfo { id: string; title: string; summary: string; window_end: string; days: number; bbox: Bbox }
 
 export interface SensorStatus {
   id: string;
@@ -57,6 +85,7 @@ export interface Meta {
   algorithm_version: string;
   sensors: SensorStatus[];
   events: number;
+  replay?: Pick<ReplayInfo, 'id' | 'title' | 'summary' | 'bbox'>;
 }
 
 export type Mode = 'live' | 'replay';
@@ -64,7 +93,7 @@ export type Layer = 'validated' | 'raw';
 export type Tier = 0 | 1 | 2 | 3;
 export type ConfLevel = 1 | 2 | 3;
 export type Bbox = [number, number, number, number]; // west, south, east, north
-export type RangeKey = '24h' | '3d' | '7d';
+export type RangeKey = '6h' | '12h' | '24h' | '3d' | '7d';
 export type Basemap = 'map' | 'satellite';
 
 /** Decoded, app-friendly shapes. Times are epoch milliseconds. */
@@ -90,12 +119,15 @@ export interface Detection {
   sensor: string;
   conf: ConfLevel;
   frp: number | null;
+  /** pixel footprint in km */
+  px: number;
 }
 
 export interface Dataset {
   mode: Mode;
   generatedAt: number;
   windowEnd: number;
+  t0: number;
   events: FireEvent[];
   raw: Detection[];
   breakdown: Record<string, WireBreakdown>;

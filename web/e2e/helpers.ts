@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const replayPath = fileURLToPath(new URL('../public/data/replay/2025-08.json', import.meta.url));
+const replayPath = fileURLToPath(new URL('../public/data/replays/fort-mcmurray-2016.json', import.meta.url));
 
 /** Serve the replay week as if it were live data generated `ageMinutes` ago. */
 export async function serveLive(page: Page, { ageMinutes = 5, empty = false } = {}) {
@@ -29,8 +29,9 @@ export async function serveLive(page: Page, { ageMinutes = 5, empty = false } = 
     ],
     events: payload.events.id.length,
   };
-  await page.route('**/data/live/latest.json', (r) => r.fulfill({ json: payload }));
-  await page.route('**/data/live/meta.json', (r) => r.fulfill({ json: meta }));
+  await page.route('**/data/live/latest.json*', (r) => r.fulfill({ json: payload }));
+  await page.route('**/data/live/meta.json*', (r) => r.fulfill({ json: meta }));
+  await page.route('**/data/live/wind.json*', (r) => r.fulfill({ status: 404, body: '' }));
 }
 
 export const watchErrors = (page: Page) => {
@@ -43,4 +44,23 @@ export const watchErrors = (page: Page) => {
 export async function count(page: Page) {
   await page.locator('.app[data-ready="true"]').waitFor();
   return Number((await page.locator('.count').first().innerText()).replace(/,/g, ''));
+}
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+/** Stub the third-party services so tests are deterministic and offline-safe. */
+export async function stubServices(page: Page) {
+  const hours = Array.from({ length: 49 }, (_, i) => new Date(Date.now() + (i - 1) * 3_600_000).toISOString().slice(0, 13) + ':00');
+  const day = Array.from({ length: 24 }, (_, i) => `2016-05-03T${String(i).padStart(2, '0')}:00`);
+  const wx = (times: string[]) => ({ hourly: { time: times, temperature_2m: times.map(() => 30), relative_humidity_2m: times.map(() => 21),
+    wind_speed_10m: times.map(() => 25), wind_gusts_10m: times.map(() => 60), wind_direction_10m: times.map(() => 225) } });
+  await page.route('**://archive-api.open-meteo.com/**', (r) => r.fulfill({ json: wx(day) }));
+  await page.route('**://api.open-meteo.com/**', (r) => r.fulfill({ json: wx(hours) }));
+  await page.route('**://air-quality-api.open-meteo.com/**', (r) => r.fulfill({ json: { hourly: { time: hours, pm2_5: hours.map(() => 20) } } }));
+  await page.route('**://cwfis.cfs.nrcan.gc.ca/**', (r) =>
+    r.request().url().includes('GetFeatureInfo')
+      ? r.fulfill({ json: { features: [{ properties: { FDR: 3, Label_CFFDRS_FBP_Fuel_Type: 'C-2 Boreal Spruce' } }] } })
+      : r.fulfill({ body: PNG, contentType: 'image/png' }));
+  await page.route('**://geo.weather.gc.ca/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
+  await page.route('**://gibs.earthdata.nasa.gov/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
 }

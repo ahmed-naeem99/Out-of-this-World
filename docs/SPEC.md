@@ -374,3 +374,51 @@ the repo name); 7 Mahnoor re-clones later.
 | Raw layer filters | Tier toggles | Confidence legend only (no toggles) | Raw shows everything by definition |
 | Budgets (8.4) | App JS < 150 KB gz | 57 KB gz app + 273 KB gz MapLibre (separate chunk) | — |
 | Pipeline speed (5.3) | Replay week < 10 s | ~2 s locally (old live matcher: ~4.7 h) | — |
+
+## 14. v1.1 (2026-11-29): motion, deeper fires, layers, past fires
+
+Requested by Ahmed on 2026-11-28 ("build the first 4 ideas"), plus fixes.
+
+**Fixes**
+| Problem | Cause | Fix |
+|---|---|---|
+| US fires on the map | The FIRMS box includes the US border strip; nothing clipped it | Pipeline clips to Canada's outline (`data/canada.geojson`, Natural Earth 1:50m) |
+| Page never updated | (a) GitHub's scheduler had not fired once since launch; (b) Pages caches data for 10 min; (c) the page only re-checked every 5 min with the cache on | Off-peak cron + documented external trigger (docs/OPERATIONS.md); cache-busting queries; poll the tiny meta file every 2 min and on tab focus, then download only new runs |
+| Aug 2025 replay | Removed at Ahmed's request | Replaced by a "Past fires" menu (below) |
+| Sidebar too narrow; coordinates hidden | — | 400 px panel; coordinate fields open by default and synced to presets and drawn boxes |
+
+**1. Motion.** Bottom timeline with a detection histogram, drag-to-scrub and Play (the
+whole range in about 16 s). Moving the playhead updates layer filters and colours only;
+no data is re-uploaded. Zoom levels: glow heatmap (country) → growth rings, outlines and
+spread arrows (mid) → true-size satellite pixels coloured by age, with a glow on the last
+6 h (close). Confirmed fires still pulse; motion stops for reduced-motion users.
+
+**2. Fire detail.** Official record (National Fire Database match for past fires),
+score breakdown, growth (spread direction and speed, per-pass intensity and cumulative
+pixel area), conditions (Open-Meteo weather and 24 h wind outlook; archive weather for past
+fires; CWFIS fire danger and fuel type), smoke forecast (Open-Meteo/CAMS PM2.5, 48 h),
+three nearest communities, and a copy-link button. Each external section fails on its own.
+
+**3. Layers.** Smoke forecast (ECCC FireWork, animated over 48 h), live GOES imagery (NASA
+GIBS; daily VIIRS true colour for past fires), fire danger and burned areas (CWFIS), rain
+radar (ECCC), and animated wind particles (Open-Meteo grid, refreshed at most every 3 h).
+Layers are kept in the URL.
+
+**4. Time ranges and past fires.** 6 h and 12 h added. Two past fires, scored by the same
+pipeline: Fort McMurray (Horse River, Apr 30–May 7, 2016) and the Northwest Territories
+(Yellowknife / Hay River / Behchokǫ̀ area, Aug 10–17, 2023). Built by
+`analysis/build_replays.py` from the FIRMS archives.
+
+**Event identity vs scoring.** A fire burning for days is now one event: VIIRS detections
+within 1.5 km and 36 h are linked, bridging the overnight gap between passes. Scoring is
+unchanged. Each event's score is that of its strongest recent scoring unit, built with the
+original validated linking and scored on that unit's latest 24 h. The validation numbers
+(docs/VALIDATION.md) therefore still hold, and the regression tests guard them: linking
+across days *and* scoring the merged event dropped winter false-positive rejection from
+81% to 79%, so that version was rejected.
+
+**Not done / known limits**
+- Live agency-record matching: the CWFIS active-fires feed is offline outside fire season.
+  The matcher (`firewatch.records`) is ready for it once the in-season feed is available.
+- Growth "area" is the sum of satellite pixels with fire, not mapped burned area.
+- 21st.dev was not used: its CLI requires an interactive sign-in (`npx @21st-dev/cli login`).
