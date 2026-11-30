@@ -294,3 +294,29 @@ def test_cli_skips_quietly_when_not_configured(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)  # no .env here
     assert main(["alerts", "--payload", "missing.json"]) == 0
     assert "not configured" in capsys.readouterr().out
+
+
+# ------------------------------------------------------------------ email design
+def test_email_says_how_far_and_which_way_the_fire_is_from_a_radius_place():
+    e = A.plan([place()], [fire(lat=55.2, lon=-115.0)], set(), NOW, set())[0]
+    msg = A.render(e, SITE)
+    assert "22 km N of Cabin" in msg["text"] and "22 km N of Cabin" in msg["html"]
+
+
+def test_box_places_name_the_area_instead_of_a_distance():
+    p = place(kind="bbox", bbox=(-120.0, 49.0, -110.0, 60.0), lat=None, lon=None, radius_km=None)
+    msg = A.render(A.plan([p], [fire()], set(), NOW, set())[0], SITE)
+    assert "Inside Cabin" in msg["text"]
+
+
+def test_email_has_a_preheader_brand_header_and_tier_badges():
+    msg = A.render(
+        A.plan([place()], [fire(), fire(id="f2", tier=2, score=70)], set(), NOW, set())[0], SITE
+    )
+    html = msg["html"]
+    assert html.startswith("<!DOCTYPE html>")
+    assert "Confirmed fire" in html and "Active alert" in html
+    assert "#a02019" in html and "#dc452a" in html  # tier colours from the brand
+    assert "View on map" in html
+    assert 'style="display:none' in html  # preheader shown in inbox previews
+    assert "1 h ago" in msg["text"]

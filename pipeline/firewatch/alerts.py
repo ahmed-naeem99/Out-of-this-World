@@ -82,6 +82,7 @@ class Email:
     user_id: str
     kind: str  # "instant" | "daily"
     items: list[tuple[Place, Fire]] = field(default_factory=list)
+    now: int = 0  # when the email was planned, for "2 h ago"
 
 
 def fires_from_payload(payload: dict) -> list[Fire]:
@@ -152,14 +153,82 @@ def plan(
             if (p.id, f.id) in sent or not matches(p, f, now):
                 continue
             key = (p.user_id, p.cadence)
-            out.setdefault(key, Email(to=p.email, user_id=p.user_id, kind=p.cadence))
+            out.setdefault(key, Email(to=p.email, user_id=p.user_id, kind=p.cadence, now=now))
             out[key].items.append((p, f))
     return list(out.values())
 
 
 # ------------------------------------------------------------------ rendering
+TIER_COLOR = {3: "#a02019", 2: "#dc452a", 1: "#e8962e"}  # brand: ember, flame, amber
+INK, INK2, LINE, MIST, SAND = "#231b1a", "#5d5554", "#e4e0dc", "#f4f2ef", "#ffecc8"
+FONT = "Manrope,'Segoe UI',Helvetica,Arial,sans-serif"
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+
 def _when(ts: int) -> str:
     return datetime.fromtimestamp(ts, UTC).strftime("%b %-d, %H:%M UTC")
+
+
+def _ago(ts: int, now: int) -> str:
+    if not now:
+        return _when(ts)
+    m = max(0, (now - ts) // 60)
+    rel = f"{m} min ago" if m < 60 else f"{m // 60} h ago"
+    return f"{rel} ({_when(ts)})"
+
+
+def _bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> str:
+    p1, p2, dl = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
+    x = math.sin(dl) * math.cos(p2)
+    y = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
+    deg = (math.degrees(math.atan2(x, y)) + 360) % 360
+    return COMPASS[round(deg / 45) % 8]
+
+
+def where_from(place: Place, fire: Fire) -> str:
+    """'22 km N of Cabin' for a radius place; 'Inside Alberta' for a box."""
+    if place.kind == "radius" and place.lat is not None and place.lon is not None:
+        km = _km(place.lat, place.lon, fire.lat, fire.lon)
+        if km < 1:
+            return f"At {place.name}"
+        return f"{km:.0f} km {_bearing(place.lat, place.lon, fire.lat, fire.lon)} of {place.name}"
+    return f"Inside {place.name}"
+
+
+def _badge(tier: int) -> str:
+    color = TIER_COLOR.get(tier, INK2)
+    return (
+        f'<span style="display:inline-block;padding:3px 9px;border-radius:999px;background:{color};'
+        f'color:#ffffff;font-size:12px;font-weight:700;letter-spacing:.2px">'
+        f"{TIER_LABEL.get(tier, 'Fire')}</span>"
+    )
+
+
+def _fire_card(place: Place, f: Fire, site: str, now: int) -> str:
+    link = f"{site}?fire={f.id}"
+    label = html.escape(f.label or f"{f.lat:.2f}, {f.lon:.2f}")
+    color = TIER_COLOR.get(f.tier, INK2)
+    return f"""
+<tr><td style="padding:0 0 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+    style="border:1px solid {LINE};border-left:4px solid {color};border-radius:10px;
+    background:#ffffff">
+    <tr><td style="padding:14px 16px;font-family:{FONT};color:{INK}">
+      {_badge(f.tier)}
+      <div style="font-size:17px;font-weight:800;margin:10px 0 2px">{label}</div>
+      <div style="font-size:14px;color:{INK};margin:0 0 8px">
+        {html.escape(where_from(place, f))}</div>
+      <div style="font-size:13px;color:{INK2};line-height:1.5">
+        Confidence score {f.score:.0f} of 100<br>First seen {html.escape(_ago(f.first_seen, now))}
+      </div>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr>
+        <td style="border-radius:8px;background:{INK}">
+          <a href="{link}" style="display:inline-block;padding:9px 16px;font-family:{FONT};
+            font-size:14px;font-weight:700;color:#ffffff;text-decoration:none">View on map</a>
+        </td></tr></table>
+    </td></tr>
+  </table>
+</td></tr>"""
 
 
 def render(email: Email, site: str) -> dict:
@@ -173,49 +242,75 @@ def render(email: Email, site: str) -> dict:
     where = next(iter(places.values())).name if len(places) == 1 else "your places"
     prefix = "FireWatch daily" if email.kind == "daily" else "FireWatch"
     subject = f"{prefix}: {n} new fire{'s' if n != 1 else ''} near {where}"
+    headline = f"{n} new fire{'s' if n != 1 else ''} near {where}"
+    ordered = {pid: sorted(fs, key=lambda f: (-f.tier, -f.score)) for pid, fs in by_place.items()}
+    top_place, top = next((places[pid], fs[0]) for pid, fs in ordered.items())
+    preheader = f"{TIER_LABEL.get(top.tier, 'Fire')}, {where_from(top_place, top)}"
 
-    text, rows = [subject, ""], []
-    for pid, fs in by_place.items():
+    text = [headline, ""]
+    sections = []
+    for pid, fs in ordered.items():
         p = places[pid]
-        text.append(f"{p.name}")
-        rows.append(
-            f'<h2 style="font-size:16px;margin:20px 0 8px">{html.escape(p.name)}</h2>'
-            '<table style="border-collapse:collapse;width:100%">'
-        )
-        for f in sorted(fs, key=lambda f: (-f.tier, -f.score)):
-            link = f"{site}?fire={f.id}"
-            label = f.label or f"{f.lat:.2f}, {f.lon:.2f}"
-            tier = TIER_LABEL.get(f.tier, "Fire")
-            text.append(
-                f"- {tier} (score {f.score:.0f}), {label}. First seen {_when(f.first_seen)}. {link}"
-            )
-            rows.append(
-                '<tr><td style="padding:8px 0;border-top:1px solid #e4e0dc">'
-                f'<strong style="color:#a02019">{tier}</strong> · score {f.score:.0f}<br>'
-                f"{html.escape(label)}<br>"
-                f'<span style="color:#5d5554">First seen {_when(f.first_seen)}</span><br>'
-                f'<a href="{link}" style="color:#a02019">Open on the map</a></td></tr>'
-            )
-        rows.append("</table>")
         unsub = f"{site}?unsubscribe={p.unsub_token}"
-        text.append(f"Stop alerts for {p.name}: {unsub}")
-        text.append("")
-        rows.append(
-            f'<p style="font-size:12px;color:#5d5554">'
-            f'<a href="{unsub}" style="color:#5d5554">Stop alerts for {html.escape(p.name)}</a></p>'
-        )
+        if len(places) > 1:
+            sections.append(
+                f'<tr><td style="padding:8px 0 10px;font-family:{FONT};font-size:13px;'
+                f'font-weight:700;color:{INK2}">{html.escape(p.name)}</td></tr>'
+            )
+        text.append(p.name)
+        for f in fs:
+            sections.append(_fire_card(p, f, site, email.now))
+            text += [
+                f"- {TIER_LABEL.get(f.tier, 'Fire')}: {f.label or f'{f.lat:.2f}, {f.lon:.2f}'}",
+                f"  {where_from(p, f)}. Score {f.score:.0f} of 100. "
+                f"First seen {_ago(f.first_seen, email.now)}.",
+                f"  View on map: {site}?fire={f.id}",
+            ]
+        text += [f"Stop alerts for {p.name}: {unsub}", ""]
 
+    unsubs = " ".join(
+        f'<a href="{site}?unsubscribe={p.unsub_token}" style="color:{INK2}">'
+        f"Stop alerts for {html.escape(p.name)}</a><br>"
+        for p in places.values()
+    )
     footer = (
         "FireWatch is a monitoring aid, not an emergency service. "
         "In an emergency, follow your provincial wildfire agency."
     )
     text.append(footer)
-    body = (
-        '<div style="font-family:Manrope,Arial,sans-serif;color:#231b1a;max-width:560px">'
-        f'<h1 style="font-size:20px;margin:0 0 4px">{html.escape(subject)}</h1>'
-        + "".join(rows)
-        + f'<p style="font-size:12px;color:#5d5554;margin-top:24px">{footer}</p></div>'
-    )
+    kind = "Daily digest" if email.kind == "daily" else "Wildfire alert"
+    body = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light"><title>{html.escape(subject)}</title></head>
+<body style="margin:0;padding:0;background:{MIST}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">{html.escape(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{MIST}">
+<tr><td align="center" style="padding:24px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+    <tr><td style="background:#a02019;border-radius:12px 12px 0 0;padding:16px 20px;
+      font-family:{FONT}">
+      <span style="font-size:18px;font-weight:800;color:{SAND}">FireWatch</span>
+      <span style="font-size:13px;color:{SAND};opacity:.85;padding-left:8px">{kind}</span>
+    </td></tr>
+    <tr><td style="background:#ffffff;padding:22px 20px 8px;font-family:{FONT};color:{INK}">
+      <div style="font-size:22px;font-weight:800;line-height:1.25">{html.escape(headline)}</div>
+      <div style="font-size:14px;color:{INK2};margin:6px 0 18px">
+        Seen by NASA satellites and checked by FireWatch.</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        {"".join(sections)}
+      </table>
+    </td></tr>
+    <tr><td style="background:#ffffff;border-radius:0 0 12px 12px;padding:6px 20px 20px;
+      font-family:{FONT};font-size:12px;line-height:1.6;color:{INK2}">
+      <div style="border-top:1px solid {LINE};padding-top:14px">
+        You're getting this because you saved {"these places" if len(places) > 1 else "this place"}
+        on <a href="{site}" style="color:{INK2}">FireWatch</a>.<br>{unsubs}
+        <p style="margin:10px 0 0">{footer}</p>
+      </div>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>"""
     first = next(iter(places.values()))
     return {
         "to": email.to,

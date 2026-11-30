@@ -1,6 +1,20 @@
-<div style="font-family:Manrope,Arial,sans-serif;color:#231b1a;max-width:480px">
-  <h1 style="font-size:20px;margin:0 0 12px">Your FireWatch sign-in code</h1>
-  <p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:8px 0 16px">{{ .Token }}</p>
-  <p>Enter this code on FireWatch to sign in. It works for 15 minutes.</p>
-  <p style="font-size:12px;color:#5d5554">If you didn't ask for this, ignore this email: nothing happens without the code.</p>
-</div>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Your FireWatch sign-in code</title></head>
+<body style="margin:0;padding:0;background:#f4f2ef">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Your code is {{ .Token }}. It works for 15 minutes.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2ef">
+<tr><td align="center" style="padding:24px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px">
+    <tr><td style="background:#a02019;border-radius:12px 12px 0 0;padding:16px 20px;font-family:Manrope,'Segoe UI',Helvetica,Arial,sans-serif">
+      <span style="font-size:18px;font-weight:800;color:#ffecc8">FireWatch</span>
+    </td></tr>
+    <tr><td style="background:#ffffff;border-radius:0 0 12px 12px;padding:24px 20px;font-family:Manrope,'Segoe UI',Helvetica,Arial,sans-serif;color:#231b1a">
+      <div style="font-size:20px;font-weight:800">Your sign-in code</div>
+      <div style="margin:16px 0;padding:14px 0;border-radius:10px;background:#f4f2ef;text-align:center;font-size:34px;font-weight:800;letter-spacing:8px">{{ .Token }}</div>
+      <div style="font-size:14px;line-height:1.5">Enter this code on FireWatch to sign in. It works for 15 minutes.</div>
+      <div style="font-size:12px;line-height:1.5;color:#5d5554;margin-top:16px;border-top:1px solid #e4e0dc;padding-top:12px">
+        If you didn't ask for this code, you can ignore this email. Nothing happens without it.</div>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>
