@@ -17,6 +17,9 @@ import { filterEvents, filterRaw, sparkline, tierCounts } from './lib/filter';
 import { detectionsOf, toGrid } from './lib/mapgeo';
 import { RANGE_DAYS, RANGE_LONG, anchorFor, sinceFor } from './lib/time';
 import { useApp } from './state/store';
+import { AlertsMenu } from './components/AlertsMenu';
+import { UnsubscribeNotice } from './components/UnsubscribeNotice';
+import { supabase } from './lib/supabase';
 
 const ALL_TIERS = new Set<Tier>([1, 2, 3]);
 const ALL_CONF = new Set<ConfLevel>([1, 2, 3]);
@@ -121,11 +124,13 @@ export default function App() {
           <StatusPill mode={s.mode} meta={meta} now={now} checkedAt={checkedAt} />
           <PastFires />
           <LayerSwitch layer={s.layer} />
+          <AlertsMenu client={supabase} aoi={s.aoi} />
           <Bell alerts={alerts} now={base?.anchor ?? now} onSeen={markSeen} />
         </div>
       </header>
 
       <main className="stage">
+        <UnsubscribeNotice client={supabase} />
         <ErrorBoundary fallback={<p className="map-error" role="alert">The map stopped working. Reload the page to try again.</p>}>
           <MapView
             events={view?.events ?? []}

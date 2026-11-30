@@ -1,4 +1,4 @@
-"""Command line: `firewatch live | replay | mask`."""
+"""Command line: `firewatch live | replay | mask | alerts`."""
 
 from __future__ import annotations
 
@@ -80,6 +80,11 @@ def main(argv: list[str] | None = None) -> int:
     mk.add_argument("--min-months", type=int, default=4)
     mk.add_argument("--dilate", type=int, default=1)
 
+    al = sub.add_parser("alerts", help="email saved places about new fires (docs/M1_DESIGN.md)")
+    al.add_argument("--payload", default="web/public/data/live/latest.json")
+    al.add_argument("--site", default="https://ahmed-naeem99.github.io/Out-of-this-World/")
+    al.add_argument("--dry-run", action="store_true", help="log what would be sent; send nothing")
+
     args = ap.parse_args(argv)
 
     if args.cmd == "live":
@@ -129,7 +134,43 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.out).write_text(json.dumps(mask.to_json(), separators=(",", ":")))
         print(f"{len(mask)} cells -> {args.out}")
         return 0
+    if args.cmd == "alerts":
+        return _alerts(args)
     return 1
+
+
+def _alerts(args) -> int:
+    """Secrets come from the environment only (repo secrets in CI, the root .env locally)."""
+    import time
+
+    from . import alerts as A
+
+    _load_dotenv(Path(".env"))
+    env = os.environ
+    url, service = env.get("SUPABASE_URL"), env.get("SUPABASE_SERVICE_ROLE_KEY")
+    resend = env.get("RESEND_API_KEY")
+    if not (url and service and resend):
+        print(
+            "alerts not configured (needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, "
+            "RESEND_API_KEY); skipping"
+        )
+        return 0
+    allow = {a for a in env.get("ALERTS_ALLOWLIST", "").split(",") if a.strip()} or None
+    dry = args.dry_run or env.get("ALERTS_DRY_RUN") == "1"
+    payload = json.loads(Path(args.payload).read_text())
+    summary = A.run_alerts(
+        A.fires_from_payload(payload),
+        A.SupabaseStore(url, service),
+        A.ResendMailer(
+            resend, sender=env.get("ALERTS_FROM") or "FireWatch <onboarding@resend.dev>"
+        ),
+        now=int(time.time()),
+        site=args.site,
+        allowlist=allow,
+        dry_run=dry,
+    )
+    print(json.dumps(summary))
+    return 0
 
 
 if __name__ == "__main__":

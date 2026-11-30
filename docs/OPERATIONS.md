@@ -53,6 +53,44 @@ A feed with no detections for 7 days shows as "No data for 7+ days" in the statu
 - Each deploy ends with a `smoke` job that fails if the published data is over an hour old.
 - `gh run list --workflow deploy.yml` lists recent runs and their trigger.
 
+## Accounts and email alerts (M1)
+
+Design: `docs/M1_DESIGN.md`. Until this is configured, the site hides "Email alerts" and the
+`alerts` job is skipped.
+
+One-time setup:
+1. **Supabase project** (free): `supabase login`, then create a project in the dashboard
+   (region: Canada Central). Link it and push the schema:
+   `supabase link --project-ref <ref>` and `supabase db push`
+   (applies `supabase/migrations/`).
+2. **Auth → Email:**
+   - Turn on email OTP.
+   - Set the "Magic Link" email template body to include `{{ .Token }}`, so it sends a
+     6-digit code, not a link.
+   - Set the Site URL to the live site.
+3. **Auth → SMTP** (custom SMTP through Resend; Supabase's built-in mail allows only a few per hour):
+   - host `smtp.resend.com`, port `465`, user `resend`
+   - password: the Resend API key
+   - sender `onboarding@resend.dev` (until the domain is verified)
+4. **GitHub → Settings → Secrets and variables → Actions:**
+
+   | Kind | Name | Value |
+   |---|---|---|
+   | Variable | `SUPABASE_URL` | Project URL (public) |
+   | Variable | `SUPABASE_ANON_KEY` | anon key (public by design) |
+   | Variable | `ALERTS_ALLOWLIST` | your own email; only allowlisted addresses get mail |
+   | Variable | `ALERTS_FROM` | optional; default `FireWatch <onboarding@resend.dev>` |
+   | Variable | `ALERTS_DRY_RUN` | `1` to log without sending |
+   | Secret | `SUPABASE_SERVICE_ROLE_KEY` | service-role key (never in the browser) |
+   | Secret | `RESEND_API_KEY` | Resend API key |
+
+5. Locally, the same names go in the root `.env` (`VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_ANON_KEY` in `web/.env.local` for `npm run dev`).
+   Test with `firewatch alerts --dry-run`.
+
+**Going public** (once the domain is verified in Resend): set `ALERTS_FROM` and the SMTP
+sender to an address on the domain, then delete `ALERTS_ALLOWLIST`.
+
 ## Secrets
 
 `NASA_FIRMS_API_KEY` (repository secret). Locally, put it in a root `.env` (git-ignored).

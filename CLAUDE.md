@@ -43,6 +43,9 @@ score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERAT
 - Python deps are pinned in `pipeline/requirements*.txt` (CI installs those; ranges live in
   pyproject.toml). State files beside the store (`wind.json`, `sensors.json`) persist via the
   `data` branch: anything written to the store folder survives between runs.
+- M1 accounts/alerts (docs/M1_DESIGN.md): Supabase (Auth OTP + RLS) and Resend. The browser only
+  ever gets the anon key; `firewatch alerts` (service role) runs as its own job after deploy.
+  Keep `ALERTS_ALLOWLIST` set until the email domain is verified.
 - pandas 3 datetimes may not be ns: use `detections.to_epoch_seconds`, never `astype(int64)//1e9`.
 
 ## Conventions

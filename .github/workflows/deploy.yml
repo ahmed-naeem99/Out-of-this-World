@@ -75,6 +75,10 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Build the site
         working-directory: web
+        env:
+          # public by design (row-level security protects the data); unset = accounts hidden
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
           npm ci --no-audit --no-fund
           npm run build
@@ -110,3 +114,30 @@ jobs:
           age=$(( $(date +%s) - $(date -d "$generated" +%s) ))
           echo "generated_at=$generated (age ${age}s)"
           test "$age" -lt 3600
+
+  # Email alerts run after the site is live, from the published data, so every link in an
+  # email opens a fire that is already on the map. A failure here never blocks the site.
+  alerts:
+    needs: deploy
+    if: ${{ vars.SUPABASE_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pipeline/requirements*.txt
+      - run: pip install -r pipeline/requirements.txt ./pipeline
+      - name: Send alerts for saved places
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERTS_FROM: ${{ vars.ALERTS_FROM }}
+          ALERTS_ALLOWLIST: ${{ vars.ALERTS_ALLOWLIST }}
+          ALERTS_DRY_RUN: ${{ vars.ALERTS_DRY_RUN }}
+        run: |
+          curl -fsSL "${{ needs.deploy.outputs.url }}data/live/latest.json?ts=$(date +%s)" -o latest.json
+          firewatch alerts --payload latest.json --site "${{ needs.deploy.outputs.url }}"
