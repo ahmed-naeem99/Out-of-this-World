@@ -13,6 +13,9 @@ export interface UrlState {
   aoi: Bbox | null;
   selected: string | null;
   overlays: Overlay[];
+  /** "This season" view (live only) and the season fire it shows */
+  season: boolean;
+  seasonFire: string | null;
 }
 
 export const RANGES: RangeKey[] = ['6h', '12h', '24h', '3d', '7d'];
@@ -26,12 +29,15 @@ export const DEFAULT_STATE: UrlState = {
   aoi: null,
   selected: null,
   overlays: [],
+  season: false,
+  seasonFire: null,
 };
 
 const oneOf = <T extends string>(v: string | null, allowed: readonly T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
 
 const SLUG = /^[a-z0-9-]{1,60}$/;
+const FIRE_ID = /^[0-9a-f]{12}$/;
 
 export function decodeState(search: string): UrlState {
   const q = new URLSearchParams(search);
@@ -51,6 +57,8 @@ export function decodeState(search: string): UrlState {
     aoi: parseBbox(q.get('aoi')),
     selected: q.get('fire') || null,
     overlays: [...new Set(overlays)],
+    season: !replayId && q.get('view') === 'season',
+    seasonFire: !replayId && FIRE_ID.test(q.get('sfire') ?? '') ? q.get('sfire') : null,
   };
 }
 
@@ -64,6 +72,8 @@ export function encodeState(s: UrlState): string {
   if (s.aoi) q.set('aoi', s.aoi.map((v) => +v.toFixed(3)).join(','));
   if (s.overlays.length) q.set('layers', s.overlays.join(','));
   if (s.selected) q.set('fire', s.selected);
+  if (s.season && s.mode === 'live') q.set('view', 'season');
+  if (s.seasonFire && s.mode === 'live') q.set('sfire', s.seasonFire);
   const out = q.toString().replace(/%2C/gi, ','); // keep shared links readable
   return out ? `?${out}` : '';
 }

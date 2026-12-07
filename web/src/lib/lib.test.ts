@@ -232,3 +232,16 @@ describe('formatUtcShort', () => {
     expect(formatUtcShort(Date.UTC(2016, 4, 7, 9, 35))).toBe('May 7, 09:35');
   });
 });
+
+describe('season view in the URL', () => {
+  it('round-trips the season view and a season fire', () => {
+    const s = { ...DEFAULT_STATE, season: true, seasonFire: '2907f7034a03' };
+    expect(encodeState(s)).toBe('?view=season&sfire=2907f7034a03');
+    expect(decodeState('?view=season&sfire=2907f7034a03')).toMatchObject({ season: true, seasonFire: '2907f7034a03' });
+  });
+
+  it('ignores malformed fire ids and the season view in a replay', () => {
+    expect(decodeState('?view=season&sfire=<script>').seasonFire).toBeNull();
+    expect(decodeState('?replay=nwt-2023&view=season').season).toBe(false);
+  });
+});

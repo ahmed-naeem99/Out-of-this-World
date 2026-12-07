@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { count, serveLive, stubServices, watchErrors } from './helpers';
+import { count, serveLive, serveSeason, stubServices, watchErrors } from './helpers';
 
 const FM = './?replay=fort-mcmurray-2016';
 
@@ -180,4 +180,31 @@ test('keyboard users can reach the filters', async ({ page }) => {
   await page.goto(FM);
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to filters' })).toBeFocused();
+});
+
+test('this season lists the year and opens a fire that has left the live map', async ({ page }) => {
+  const errors = watchErrors(page);
+  const missing: string[] = [];
+  page.on('response', (r) => r.status() === 404 && missing.push(new URL(r.url()).pathname));
+  await serveLive(page);
+  await serveSeason(page);
+  await page.goto('./');
+  await page.getByRole('button', { name: /Past fires/ }).click();
+  await page.getByRole('menuitemradio', { name: /This season/ }).click();
+  const panel = page.getByRole('region', { name: 'This season' });
+  await expect(panel).toContainText('Tracked since Nov 20, 2026.');
+  await expect(panel.locator('.season-stats')).toContainText('225k ha');
+  await expect(page.getByRole('slider', { name: 'Time shown on the map' })).toHaveCount(0); // no timeline here
+  await panel.getByRole('button', { name: /11 km SE of Anzac, AB/ }).click();
+  const card = page.getByRole('complementary', { name: 'Season fire' });
+  await expect(card).toContainText('MWF009');
+  await expect(card).toContainText('No longer on the live map');
+  await expect(page).toHaveURL(/view=season&sfire=aaaaaaaaaaa1/);
+  await page.reload(); // the link reopens the same fire
+  await expect(page.getByRole('complementary', { name: 'Season fire' })).toContainText('11 km SE of Anzac, AB');
+  await page.getByRole('button', { name: 'Back to live map' }).click();
+  await expect(page).not.toHaveURL(/view=season/);
+  // serveLive answers wind.json with a deliberate 404 (no wind field); nothing else may fail
+  expect(missing.filter((p) => !p.endsWith('/live/wind.json'))).toEqual([]);
+  expect(errors.filter((e) => !e.includes('404'))).toEqual([]);
 });

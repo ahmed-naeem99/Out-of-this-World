@@ -307,4 +307,4 @@ def test_live_run_keeps_its_state_files_beside_the_store(tmp_path, fixtures_dir)
         wind_fetch=FAKE_WIND,
     )
     names = sorted(p.name for p in store.parent.iterdir())
-    assert names == ["detections.csv.gz", "sensors.json", "wind.json"]
+    assert names == ["detections.csv.gz", "season.json", "sensors.json", "wind.json"]

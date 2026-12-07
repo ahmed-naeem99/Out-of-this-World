@@ -42,6 +42,8 @@ folder back as one commit:
 | `detections.csv.gz` | the rolling 8-day detection store |
 | `wind.json` | the wind grid, refreshed at most every 3 hours (Open-Meteo free tier) |
 | `sensors.json` | when each satellite feed last delivered a Canadian detection |
+| `season.json` | this year's season history, one summary per fire (`docs/M4_DESIGN.md`) |
+| `season-<year>.json` | finished seasons, kept and republished every run |
 | `meta.json` | a copy of the last run's metadata, for inspection |
 
 A feed with no detections for 7 days shows as "No data for 7+ days" in the status pill

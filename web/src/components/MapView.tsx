@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 runs its tile parsing in a separate worker file; let Vite ship it.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
+import type { SeasonFire } from '../data/season';
 import type { Basemap, Bbox, Detection, FireEvent, FireShape, Layer, Mode } from '../data/types';
 import { bboxFromCorners } from '../lib/aoi';
 import { pixelRadiusZ0, spreadArrow, type WindGrid } from '../lib/mapgeo';
@@ -39,6 +40,10 @@ interface Props {
   wind: WindGrid | null;
   onSelect: (id: string | null) => void;
   onDrawn: (b: Bbox) => void;
+  /** "This season" view: every fire of the year, and the one being shown */
+  season?: SeasonFire[];
+  seasonSelected?: SeasonFire | null;
+  onSelectSeason?: (id: string) => void;
 }
 
 
@@ -89,6 +94,14 @@ export function MapView(p: Props) {
       const id = e.features?.[0]?.properties?.id as string | undefined;
       if (id) cb.current.onSelect(id);
     });
+    map.on('click', 'season', (e: MapLayerMouseEvent) => {
+      const id = e.features?.[0]?.properties?.id as string | undefined;
+      if (id) cb.current.onSelectSeason?.(id);
+    });
+    for (const layer of ['fires', 'clusters', 'season']) {
+      map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
+    }
 
     // Draw-a-box area of interest
     let start: maplibregl.LngLat | null = null;
@@ -212,6 +225,24 @@ export function MapView(p: Props) {
       map.easeTo({ center: [p.selected.lon, p.selected.lat], zoom: z, padding: window.innerWidth > 900 ? { left: 420, right: 420, top: 0, bottom: 90 } : { left: 0, right: 0, top: 0, bottom: 0 } });
     }
   }, [gen, ready, p.selected, p.highlight]);
+
+  // season view: dots for the year, and a ring on the fire being shown
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    source(map, 'season')?.setData({
+      type: 'FeatureCollection',
+      features: (p.season ?? []).map((f) => point(f.lon, f.lat, { id: f.id, tier: f.tier, area: f.areaHa })),
+    });
+  }, [gen, ready, p.season]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const f = p.seasonSelected;
+    source(map, 'season-selected')?.setData(f ? point(f.lon, f.lat) : EMPTY);
+    if (f) map.easeTo({ center: [f.lon, f.lat], zoom: Math.max(map.getZoom(), 7), padding: window.innerWidth > 900 ? { left: 420, right: 420, top: 0, bottom: 0 } : { left: 0, right: 0, top: 0, bottom: 0 } });
+  }, [gen, ready, p.seasonSelected]);
 
   useEffect(() => {
     const map = mapRef.current;

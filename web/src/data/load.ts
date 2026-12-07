@@ -9,7 +9,7 @@ export type Source = string;
 const cache = new Map<Source, Promise<Loaded>>();
 const base = () => `${import.meta.env.BASE_URL ?? './'}data/`;
 
-async function getJson<T>(path: string, bust?: string): Promise<T> {
+export async function getJson<T>(path: string, bust?: string): Promise<T> {
   // GitHub Pages lets browsers and its CDN cache files for 10 minutes; a changing query
   // string makes sure live data is never served stale.
   const url = `${base()}${path}${bust ? `?v=${encodeURIComponent(bust)}` : ''}`;

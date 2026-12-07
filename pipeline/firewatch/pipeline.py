@@ -15,6 +15,7 @@ from .firms import FirmsClient, fetch_all
 from .places import Places
 from .records import Records
 from .region import Region
+from .season import run_season
 from .sensors import SENSOR_IDS, SENSORS
 from .static_mask import StaticMask
 from .wind import fetch_wind_grid, grid_points
@@ -136,6 +137,7 @@ def run_live(
     meta = _meta("live", now, STORE_DAYS, _sensor_status(store, statuses, state, now), extra)
     write_json(out_dir / "live" / "latest.json", payload)
     write_json(out_dir / "live" / "meta.json", meta)
+    run_season(Path(store_path).parent, out_dir, payload, now)
     wind = refresh_wind(Path(store_path).parent / "wind.json", now, wind_fetch)
     if wind:
         write_json(out_dir / "live" / "wind.json", wind)

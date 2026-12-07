@@ -20,6 +20,8 @@ import { useApp } from './state/store';
 import { AlertsMenu } from './components/AlertsMenu';
 import { UnsubscribeNotice } from './components/UnsubscribeNotice';
 import { supabase } from './lib/supabase';
+import { SeasonCard, SeasonPanel } from './components/Season';
+import { useSeason } from './data/useSeason';
 
 const ALL_TIERS = new Set<Tier>([1, 2, 3]);
 const ALL_CONF = new Set<ConfLevel>([1, 2, 3]);
@@ -97,7 +99,10 @@ export default function App() {
   }, [alerts.length]);
 
   const wind = useMemo(() => (data?.wind ? toGrid(data.wind) : null), [data]);
-  const selected = data?.dataset.events.find((e) => e.id === s.selected) ?? null;
+  const seasonOn = s.season && s.mode === 'live';
+  const seasonData = useSeason(seasonOn);
+  const seasonFire = seasonOn ? (seasonData.season?.fires.find((f) => f.id === s.seasonFire) ?? null) : null;
+  const selected = seasonOn ? null : (data?.dataset.events.find((e) => e.id === s.selected) ?? null);
   const breakdown = selected ? data?.dataset.breakdown[selected.id] : undefined;
   const highlight: Detection[] = useMemo(
     () => (breakdown && data ? detectionsOf(data.dataset.raw, breakdown.detections) : []),
@@ -133,10 +138,13 @@ export default function App() {
         <UnsubscribeNotice client={supabase} />
         <ErrorBoundary fallback={<p className="map-error" role="alert">The map stopped working. Reload the page to try again.</p>}>
           <MapView
-            events={view?.events ?? []}
-            raw={view?.raw ?? []}
-            activity={s.layer === 'validated' ? (base?.activity ?? []) : []}
-            shapes={s.layer === 'validated' ? (base?.shapes ?? []) : []}
+            events={seasonOn ? [] : (view?.events ?? [])}
+            raw={seasonOn ? [] : (view?.raw ?? [])}
+            activity={!seasonOn && s.layer === 'validated' ? (base?.activity ?? []) : []}
+            shapes={!seasonOn && s.layer === 'validated' ? (base?.shapes ?? []) : []}
+            season={seasonData.season?.fires}
+            seasonSelected={seasonFire}
+            onSelectSeason={s.selectSeasonFire}
             highlight={highlight}
             layer={s.layer}
             basemap={s.basemap}
@@ -165,7 +173,12 @@ export default function App() {
         )}
 
         <div id="panel" className="left-rail">
-          <AnalyticsPanel counts={view?.counts ?? { 1: 0, 2: 0, 3: 0 }} shown={shown} spark={view?.spark ?? []} unit={s.layer === 'validated' ? 'fires' : 'detections'} />
+          {seasonOn ? (
+            <SeasonPanel season={seasonData.season} years={seasonData.years} status={seasonData.status}
+              onYear={(y) => { s.selectSeasonFire(null); seasonData.setYear(y); }} onPick={s.selectSeasonFire} onClose={() => s.setSeason(false)} />
+          ) : (
+            <AnalyticsPanel counts={view?.counts ?? { 1: 0, 2: 0, 3: 0 }} shown={shown} spark={view?.spark ?? []} unit={s.layer === 'validated' ? 'fires' : 'detections'} />
+          )}
 
           {status === 'error' && (
             <div className="panel notice" role="alert">
@@ -175,7 +188,7 @@ export default function App() {
             </div>
           )}
 
-          {status === 'ready' && shown === 0 && s.cursor === null && (
+          {!seasonOn && status === 'ready' && shown === 0 && s.cursor === null && (
             <div className="panel notice">
               <p>
                 {s.layer === 'validated' ? 'No validated fires in this area' : 'No detections in this area'} in the last {RANGE_LONG[s.range]}.
@@ -193,10 +206,13 @@ export default function App() {
 
         <LayersPanel mode={s.mode} />
 
-        {base && (
+        {base && !seasonOn && (
           <Timeline items={s.layer === 'raw' ? base.rawInRange : base.activity.length ? base.activity : base.rawInRange} since={base.since} until={base.anchor} />
         )}
 
+        {seasonFire && (
+          <SeasonCard fire={seasonFire} onClose={() => s.selectSeasonFire(null)} onLive={(id) => { s.setSeason(false); s.select(id); }} />
+        )}
         {selected && breakdown && (
           <DetailDrawer
             event={selected}
@@ -207,7 +223,7 @@ export default function App() {
             historic={s.mode === 'replay'}
           />
         )}
-        <Legend layer={s.layer} />
+        <Legend layer={seasonOn ? 'validated' : s.layer} season={seasonOn} />
         {status === 'loading' && !data && <div className="loading" role="status">Loading fire data</div>}
       </main>
     </div>
