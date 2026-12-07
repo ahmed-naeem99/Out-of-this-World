@@ -27,9 +27,14 @@ def _bearing(lat1, lon1, lat2, lon2) -> float:
     return float(np.degrees(np.arctan2(x, y)) % 360)
 
 
+# Coverage is Canada, so labels name Canadian communities only (data/places.csv also lists
+# US towns near the border: a fire by Sarnia read "3 km S of Port Huron, MI").
+PROVINCES = {"AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"}
+
+
 class Places:
     def __init__(self, df: pd.DataFrame):
-        self.df = df.reset_index(drop=True)
+        self.df = df[df["admin"].isin(PROVINCES)].reset_index(drop=True)
         self.tree = cKDTree(to_xyz_km(self.df["lat"].to_numpy(), self.df["lon"].to_numpy()))
 
     @classmethod

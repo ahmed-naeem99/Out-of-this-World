@@ -46,3 +46,20 @@ def test_loads_bundled_file():
 
     p = Places.from_csv(REPO / "data" / "places.csv")
     assert "Fort McMurray, AB" in p.describe(56.75, -111.40)
+
+
+def test_labels_use_canadian_communities_only():
+    """Coverage is Canada; a fire near Sarnia must not read 'S of Port Huron, MI'."""
+    import pandas as pd
+
+    from firewatch.places import Places
+
+    df = pd.DataFrame(
+        [
+            {"name": "Port Huron", "admin": "MI", "lat": 42.9709, "lon": -82.4249, "pop": 28000},
+            {"name": "Sarnia", "admin": "ON", "lat": 42.9745, "lon": -82.4066, "pop": 72000},
+        ]
+    )
+    places = Places(df)
+    assert places.describe(42.945, -82.425).endswith("Sarnia, ON")
+    assert [p["name"] for p in places.nearby(42.945, -82.425)] == ["Sarnia, ON"]
