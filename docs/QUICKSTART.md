@@ -56,6 +56,22 @@ The panel explains the fire:
   before FireWatch checks it.
 - **The bell** counts new Confirmed and Active fires in your area since you last opened it.
 
+## This season
+
+Open **Past fires → This season** to see every fire FireWatch has tracked this year,
+including ones that went out weeks ago:
+- totals (fires, Confirmed fires, pixel area)
+- fires by the week they started, and by province
+- the largest fires
+
+Click a fire in the list or on the map for its summary: dates, highest score,
+detections, peak fire power, and the official record when matched. "Show live details"
+opens the full fire panel while the fire is still on the live map (last 8 days).
+"Copy link" shares the fire.
+
+Pixel area counts satellite pixels with fire, not a mapped burned area. Tracking started
+on Nov 29, 2026, so 2026 is partial.
+
 ## Map layers (right side)
 
 Smoke forecast (with its own 48-hour play control), live satellite imagery, fire danger,

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FireWatch season history (data/season/<year>.json)",
+  "type": "object",
+  "required": ["version", "year", "tracked_since", "fires"],
+  "properties": {
+    "version": {"const": 1},
+    "year": {"type": "integer"},
+    "tracked_since": {"type": ["string", "null"]},
+    "fires": {
+      "type": "object",
+      "required": ["id", "lat", "lon", "first_seen", "last_seen", "tier", "score", "n_det", "frp", "area_ha", "place", "prov", "live", "record"],
+      "properties": {
+        "id": {"type": "array", "items": {"type": "string"}},
+        "lat": {"type": "array", "items": {"type": "number"}},
+        "lon": {"type": "array", "items": {"type": "number"}},
+        "first_seen": {"type": "array", "items": {"type": "integer", "description": "epoch seconds"}},
+        "last_seen": {"type": "array", "items": {"type": "integer"}},
+        "tier": {"type": "array", "items": {"enum": [1, 2, 3]}},
+        "score": {"type": "array", "items": {"type": "number"}},
+        "n_det": {"type": "array", "items": {"type": "integer"}},
+        "frp": {"type": "array", "items": {"type": ["number", "null"]}},
+        "area_ha": {"type": "array", "items": {"type": "number", "description": "pixel area, not a mapped perimeter"}},
+        "place": {"type": "array", "items": {"type": ["string", "null"]}},
+        "prov": {"type": "array", "items": {"type": ["string", "null"]}},
+        "live": {"type": "array", "items": {"type": ["string", "null"], "description": "current live event id, if still in the 8-day window"}},
+        "record": {"type": "array", "items": {"type": ["object", "null"]}}
+      }
+    }
+  }
+}

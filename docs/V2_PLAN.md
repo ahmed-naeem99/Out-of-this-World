@@ -101,6 +101,7 @@ needs either your co-founder's domain or a cheap new one (about $12/year).
 - Measure FIRMS's real delivery delay for GOES before promising "earlier".
 
 ### Milestone 4: Season history (about 3 days)
+Design: `docs/M4_DESIGN.md`. Status (2026-12-07): built on branch `m4-season`.
 - Keep a small summary per fire for the whole season (beyond today's 8-day window) on the
   `data` branch.
 - **This season** view: fires and pixel area per province over time, biggest fires, and a

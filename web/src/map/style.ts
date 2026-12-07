@@ -55,7 +55,7 @@ export const fresh = (u: number): maplibregl.FilterSpecification => ['all', ['<=
 export const FIRE_LAYERS = ['heat', 'hull', 'rings', 'pixel-glow', 'pixels', 'arrow-shaft', 'arrow-head', 'clusters', 'cluster-count', 'pulse', 'fires'];
 
 export function addLayers(map: maplibregl.Map) {
-  for (const id of ['aoi', 'raw', 'activity', 'shapes', 'hulls', 'arrows', 'highlight', 'selected'])
+  for (const id of ['aoi', 'raw', 'activity', 'shapes', 'hulls', 'arrows', 'highlight', 'selected', 'season', 'season-selected'])
     map.addSource(id, { type: 'geojson', data: EMPTY });
   map.addSource('fires', {
     type: 'geojson', data: EMPTY, cluster: true, clusterRadius: 44, clusterMaxZoom: 7,
@@ -145,6 +145,19 @@ export function addLayers(map: maplibregl.Map) {
   map.addLayer({ id: 'highlight', type: 'circle', source: 'highlight',
     minzoom: 8,
     paint: { 'circle-radius': trueSize(2), 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': 'rgba(35,27,26,0.45)', 'circle-stroke-width': 0.6 } });
+  // "This season": one dot per fire of the year, sized by pixel area, coloured by highest tier
+  map.addLayer({
+    id: 'season', type: 'circle', source: 'season',
+    paint: {
+      'circle-color': tierColor,
+      'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'area']], 0, 3, 30, 6, 300, 14],
+      'circle-opacity': 0.82,
+      'circle-stroke-width': 1,
+      'circle-stroke-color': '#ffffff',
+    },
+  });
+  map.addLayer({ id: 'season-selected', type: 'circle', source: 'season-selected',
+    paint: { 'circle-radius': 16, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1c1514', 'circle-stroke-width': 2.5 } });
   map.addLayer({ id: 'selected', type: 'circle', source: 'selected',
     paint: { 'circle-radius': 15, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1c1514', 'circle-stroke-width': 2.5 } });
 }

@@ -46,6 +46,9 @@ score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERAT
 - M1 accounts/alerts (docs/M1_DESIGN.md): Supabase (Auth OTP + RLS) and Resend. The browser only
   ever gets the anon key; `firewatch alerts` (service role) runs as its own job after deploy.
   Keep `ALERTS_ALLOWLIST` set until the email domain is verified.
+- Season history (M4, docs/M4_DESIGN.md): `firewatch/season.py` folds visible events into
+  data-store/season.json each live run. Live ids change after 8 days, so season fires link by live id,
+  then by place (2 km) and time (36 h). Published to data/season/<year>.json.
 - pandas 3 datetimes may not be ns: use `detections.to_epoch_seconds`, never `astype(int64)//1e9`.
 
 ## Conventions

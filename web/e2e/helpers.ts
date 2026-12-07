@@ -64,3 +64,15 @@ export async function stubServices(page: Page) {
   await page.route('**://geo.weather.gc.ca/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
   await page.route('**://gibs.earthdata.nasa.gov/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
 }
+
+/** Serve a small season file (two fires; the larger one still on the live map). */
+export async function serveSeason(page: Page) {
+  const fires = {
+    id: ['aaaaaaaaaaa1', 'bbbbbbbbbbb2'], lat: [56.37, 49.77], lon: [-110.95, -94.49],
+    first_seen: [1_777_600_000, 1_777_800_000], last_seen: [1_778_100_000, 1_777_900_000], tier: [3, 2], score: [100, 77],
+    n_det: [4998, 12], frp: [3693.5, null], area_ha: [224700, 540], place: ['11 km SE of Anzac, AB', '35 km N of Kenora, ON'],
+    prov: ['AB', 'ON'], live: [null, null], record: [{ fire_id: 'MWF009', name: null, agency: 'AB', size_ha: 589552 }, null],
+  };
+  await page.route('**/data/season/index.json*', (r) => r.fulfill({ json: [{ year: 2026, fires: 2 }] }));
+  await page.route('**/data/season/2026.json*', (r) => r.fulfill({ json: { version: 1, year: 2026, tracked_since: '2026-11-20T00:00:00Z', fires } }));
+}

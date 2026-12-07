@@ -23,7 +23,7 @@ export function LayerSwitch({ layer }: { layer: Layer }) {
 
 const AGE_GRADIENT = `linear-gradient(90deg, ${AGE_STOPS.slice(0, 5).map(([, c]) => c).join(', ')})`;
 
-export function Legend({ layer }: { layer: Layer }) {
+export function Legend({ layer, season = false }: { layer: Layer; season?: boolean }) {
   // raw colours are listed in the left panel; the legend only explains the faded dots
   if (layer === 'raw')
     return (
@@ -39,9 +39,13 @@ export function Legend({ layer }: { layer: Layer }) {
       <span><i className="lg-dot t2" />Active</span>
       <span><i className="lg-dot t1" />Potential</span>
       <span><i className="lg-dot persistent" />Known heat source</span>
-      <span className="lg-age" title="Satellite pixels (zoom in) are coloured by age">
-        <i style={{ background: AGE_GRADIENT }} />new → 3 days
-      </span>
+      {season ? (
+        <span>Dot size: pixel area</span>
+      ) : (
+        <span className="lg-age" title="Satellite pixels (zoom in) are coloured by age">
+          <i style={{ background: AGE_GRADIENT }} />new → 3 days
+        </span>
+      )}
     </div>
   );
 }
