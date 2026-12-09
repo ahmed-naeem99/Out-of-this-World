@@ -25,7 +25,7 @@ test('past fires menu switches between live and history', async ({ page }) => {
   await page.locator('.past').getByRole('button', { name: /Northwest Territories/ }).click();
   await page.getByRole('menuitemradio', { name: /Live now/ }).click();
   await expect(page).not.toHaveURL(/replay=/);
-  await expect(page.getByRole('button', { name: /^Live, Updated/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Live Updated/ })).toBeVisible();
 });
 
 test('opening a fire shows its record, growth, weather and neighbours', async ({ page }) => {
@@ -145,7 +145,7 @@ test('raw layer shows unfiltered detections and survives basemap swaps', async (
 test('live data shows freshness, and stale data says so', async ({ page }) => {
   await serveLive(page, { ageMinutes: 7 });
   await page.goto('./');
-  await expect(page.getByRole('button', { name: /^Live, Updated 7 min ago/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Live Updated 7 min ago/ })).toBeVisible();
   await page.unroute('**/data/live/latest.json*');
   await page.unroute('**/data/live/meta.json*');
   await serveLive(page, { ageMinutes: 300 });

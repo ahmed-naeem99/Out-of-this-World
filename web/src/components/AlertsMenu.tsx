@@ -4,10 +4,22 @@ import { describeAlerts, describePlace, MAX_PLACES, TIER_NAMES, useAccount, type
 import type { Bbox } from '../data/types';
 
 /** Email sign-in (6-digit code), saved places and alert settings. Hidden when accounts are not configured. */
-export function AlertsMenu({ client, aoi }: { client: SupabaseClient | null; aoi: Bbox | null }) {
+export function AlertsMenu({ client: given = null, load, aoi }: { client?: SupabaseClient | null; load?: () => Promise<SupabaseClient | null>; aoi: Bbox | null }) {
+  const [client, setClient] = useState<SupabaseClient | null>(given);
+  const enabled = given !== null || load !== undefined;
   const acct = useAccount(client);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+
+  // load the account library on first open (or right away if a session may exist to restore)
+  useEffect(() => {
+    if (client || !load || !open) return;
+    let alive = true;
+    void load().then((c) => alive && setClient(c));
+    return () => {
+      alive = false;
+    };
+  }, [client, load, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -21,11 +33,12 @@ export function AlertsMenu({ client, aoi }: { client: SupabaseClient | null; aoi
     };
   }, [open]);
 
-  if (!acct.enabled) return null;
+  if (!enabled) return null;
 
   return (
     <div className="alerts-menu" ref={ref}>
-      <button className="nav-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {/* the label is hidden on small screens, so the button carries the name itself */}
+      <button className="nav-btn" aria-haspopup="dialog" aria-expanded={open} aria-label="Email alerts" onClick={() => setOpen(!open)}>
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 6h18v12H3zM3 7l9 6 9-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
         </svg>
@@ -33,7 +46,7 @@ export function AlertsMenu({ client, aoi }: { client: SupabaseClient | null; aoi
       </button>
       {open && (
         <div className="popover alerts-pop" role="dialog" aria-label="Email alerts">
-          {acct.session ? <SignedIn acct={acct} aoi={aoi} /> : <SignIn acct={acct} />}
+          {!client ? <p className="muted" role="status">Loading</p> : acct.session ? <SignedIn acct={acct} aoi={aoi} /> : <SignIn acct={acct} />}
           {acct.error && <p className="form-error" role="alert">{acct.error}</p>}
         </div>
       )}

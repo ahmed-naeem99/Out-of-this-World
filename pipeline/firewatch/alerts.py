@@ -195,12 +195,17 @@ def where_from(place: Place, fire: Fire) -> str:
     return f"Inside {place.name}"
 
 
+# tinted badges: white text on the orange and amber brand colours fails WCAG contrast
+TIER_TINT = {3: ("#f6dcd9", "#a02019"), 2: ("#fbe3dc", "#a8321c"), 1: ("#fcefd9", "#8a5414")}
+
+
 def _badge(tier: int) -> str:
-    color = TIER_COLOR.get(tier, INK2)
+    bg, fg = TIER_TINT.get(tier, (MIST, INK2))
+    dot = TIER_COLOR.get(tier, INK2)
     return (
-        f'<span style="display:inline-block;padding:3px 9px;border-radius:999px;background:{color};'
-        f'color:#ffffff;font-size:12px;font-weight:700;letter-spacing:.2px">'
-        f"{TIER_LABEL.get(tier, 'Fire')}</span>"
+        f'<span style="display:inline-block;padding:3px 9px;border-radius:999px;background:{bg};'
+        f'color:{fg};font-size:12px;font-weight:700;letter-spacing:.2px">'
+        f'<span style="color:{dot}">&#9679;</span> {TIER_LABEL.get(tier, "Fire")}</span>'
     )
 
 

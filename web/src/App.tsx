@@ -19,7 +19,7 @@ import { RANGE_DAYS, RANGE_LONG, anchorFor, sinceFor } from './lib/time';
 import { useApp } from './state/store';
 import { AlertsMenu } from './components/AlertsMenu';
 import { UnsubscribeNotice } from './components/UnsubscribeNotice';
-import { supabase } from './lib/supabase';
+import { getSupabase, supabaseEnabled } from './lib/supabase';
 import { SeasonCard, SeasonPanel } from './components/Season';
 import { useSeason } from './data/useSeason';
 
@@ -129,13 +129,13 @@ export default function App() {
           <StatusPill mode={s.mode} meta={meta} now={now} checkedAt={checkedAt} />
           <PastFires />
           <LayerSwitch layer={s.layer} />
-          <AlertsMenu client={supabase} aoi={s.aoi} />
+          {supabaseEnabled && <AlertsMenu load={getSupabase} aoi={s.aoi} />}
           <Bell alerts={alerts} now={base?.anchor ?? now} onSeen={markSeen} />
         </div>
       </header>
 
       <main className="stage">
-        <UnsubscribeNotice client={supabase} />
+        {supabaseEnabled && <UnsubscribeNotice load={getSupabase} />}
         <ErrorBoundary fallback={<p className="map-error" role="alert">The map stopped working. Reload the page to try again.</p>}>
           <MapView
             events={seasonOn ? [] : (view?.events ?? [])}

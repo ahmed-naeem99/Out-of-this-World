@@ -108,6 +108,28 @@ Design: `docs/M4_DESIGN.md`. Status (2026-12-07): built on branch `m4-season`.
   permanent page per fire that you can share after it goes out.
 
 ### Milestone 5: Polish (about 2–3 days)
+Status (2026-12-09): accessibility and performance pass done on branch `m5-polish`. The
+custom domain waits for the co-founder's access.
+
+- **Accessibility:** axe (WCAG 2.1 AA plus best practice) is clean on every main view, and
+  `web/e2e/a11y.spec.ts` keeps it that way. Lighthouse accessibility is 100 on mobile and
+  desktop.
+  - Fixed: the mobile Email alerts button had no name.
+  - Fixed: the status pill's and season list's names didn't match their visible text
+    (WCAG 2.5.3).
+  - Fixed: tier labels were white on orange or amber, contrast 2.4–4.3:1. They're now
+    tinted, at 5.5–6:1, on the site and in alert emails.
+- **Performance:**
+  - The account library (57 KB gzipped) now loads only when Email alerts or an
+    unsubscribe link is used.
+  - Added a preconnect to the tile server.
+  - Desktop Lighthouse with GPU: 85 (LCP 1.2 s, CLS 0).
+  - The mobile Lighthouse score (about 40) is dominated by WebGL running in software in
+    Lighthouse's headless browser. In a GPU-backed browser at 4× CPU slowdown, main-thread
+    blocking measured about 35 ms across 9 fresh runs.
+  - What's left for phones is basemap tile weight (OpenFreeMap zoom-2 tiles, about 1.6 MB
+    on first load).
+- **SEO:** 100. `robots.txt` takes effect once the site has its own domain.
 - Custom domain.
 - A 21st.dev review pass once logged in.
 - Lighthouse and accessibility audit, with fixes.

@@ -9,20 +9,25 @@ const MESSAGE: Record<'used' | 'invalid' | 'error', string> = {
 };
 
 /** Handles ?unsubscribe=<token> links from alert emails; no sign-in needed. */
-export function UnsubscribeNotice({ client, token = UNSUBSCRIBE_TOKEN }: { client: SupabaseClient | null; token?: string | null }) {
+export function UnsubscribeNotice({ load, token = UNSUBSCRIBE_TOKEN }: { load: () => Promise<SupabaseClient | null>; token?: string | null }) {
   const [result, setResult] = useState<UnsubscribeResult | null>(null);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    if (!client || !token) return;
+    if (!token) return;
     let alive = true;
-    void unsubscribe(client, token).then((r) => alive && setResult(r));
+    void load().then(async (client) => {
+      if (client && alive) {
+        const r = await unsubscribe(client, token);
+        if (alive) setResult(r);
+      }
+    });
     return () => {
       alive = false;
     };
-  }, [client, token]);
+  }, [load, token]);
 
-  if (!token || !client || hidden) return null;
+  if (!token || hidden) return null;
   return (
     <div className="toast" role="status">
       <p>{result === null ? 'Unsubscribing…' : result.ok ? `Done. You won't get more emails for ${result.place}.` : MESSAGE[result.reason]}</p>

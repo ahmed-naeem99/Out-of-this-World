@@ -30,9 +30,10 @@ export function StatusPill({ mode, meta, now, checkedAt = null }: { mode: Mode; 
 
   return (
     <div className="status-wrap" ref={ref}>
-      <button className={`status is-${state}`} aria-expanded={open} aria-label={`${title}, ${sub}. Satellite feed status`} onClick={() => setOpen(!open)}>
+      {/* the name starts with exactly the visible words (WCAG 2.5.3), so voice control can say them */}
+      <button className={`status is-${state}`} aria-expanded={open} aria-haspopup="dialog" aria-label={`${title} ${sub}, satellite feed status`} onClick={() => setOpen(!open)}>
         <span className="pulse" aria-hidden="true" />
-        <span className="status-title">{title}</span>
+        <span className="status-title">{title}</span>{' '}
         <span className="status-sub">{sub}</span>
       </button>
       {open && (

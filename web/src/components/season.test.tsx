@@ -23,7 +23,7 @@ describe('SeasonPanel', () => {
     expect(within(stats).getByText('225k ha')).toBeInTheDocument();
     expect(screen.getByText('Tracked since Nov 20, 2026.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Fires by week started/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /35 km N of Kenora, ON, 500 ha, May 3$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /35 km N of Kenora, ON\s*500 ha\s*May 3$/ }));
     expect(onPick).toHaveBeenCalledWith('b');
   });
 

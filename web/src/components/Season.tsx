@@ -75,7 +75,7 @@ export function SeasonPanel({
               <ol className="season-list">
                 {(all ? season.fires : season.fires.slice(0, TOP)).map((f) => (
                   <li key={f.id}>
-                    <button onClick={() => onPick(f.id)} aria-label={`${title(f)}, ${formatHa(f.areaHa)}, ${span(f)}`}>
+                    <button onClick={() => onPick(f.id)}>
                       <i className="lg-dot" style={{ background: TIER[f.tier].color }} aria-hidden="true" />
                       <span className="sl-name">{title(f)}</span>
                       <span className="sl-area">{formatHa(f.areaHa)}</span>
@@ -133,7 +133,7 @@ export function SeasonCard({ fire, onClose, onLive }: { fire: SeasonFire; onClos
     <aside className="panel drawer" aria-label="Season fire">
       <header className="drawer-head">
         <div>
-          <span className="chip solid" style={{ background: TIER[fire.tier].color }}>Highest: {TIER[fire.tier].label}</span>
+          <span className={`chip t${fire.tier}`}><i className="chip-dot" style={{ background: TIER[fire.tier].color }} aria-hidden="true" />Highest: {TIER[fire.tier].label}</span>
           <h2>{title(fire)}</h2>
           {fire.place && <p className="coords-line">{formatLatLon(fire.lat, fire.lon)}</p>}
         </div>
