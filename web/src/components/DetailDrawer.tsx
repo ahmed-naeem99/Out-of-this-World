@@ -58,7 +58,8 @@ export function DetailDrawer({ event: e, breakdown, detections, now, t0 = 0, his
     <aside className="panel drawer" aria-label="Fire details">
       <header className="drawer-head">
         <div>
-          <span className="chip solid" style={{ background: tierColor }}>{tierLabel(e.tier)}</span>
+          {/* tinted label: white text on the orange and amber brand colours fails contrast */}
+          <span className={`chip ${e.tier ? `t${e.tier}` : ''}`}><i className="chip-dot" style={{ background: tierColor }} aria-hidden="true" />{tierLabel(e.tier)}</span>
           <h2>{title}</h2>
           {e.place && <p className="coords-line">{formatLatLon(e.lat, e.lon)}</p>}
         </div>

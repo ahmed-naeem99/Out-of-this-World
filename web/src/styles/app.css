@@ -208,6 +208,7 @@ button, input, select { font: inherit; color: inherit; }
 .chip.t2 { background: #fbe3dc; color: #a8321c; }
 .chip.t1 { background: #fcefd9; color: #8a5414; }
 .chip.solid { color: #fff; }
+.chip-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 0; }
 
 /* ---------- stage ---------- */
 .stage { position: relative; flex: 1; min-height: 0; }
