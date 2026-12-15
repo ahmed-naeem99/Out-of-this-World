@@ -113,7 +113,13 @@ jobs:
           generated=$(echo "$body" | python3 -c 'import json,sys; print(json.load(sys.stdin)["generated_at"])')
           age=$(( $(date +%s) - $(date -d "$generated" +%s) ))
           echo "generated_at=$generated (age ${age}s)"
-          test "$age" -lt 3600
+          # GitHub Pages sometimes accepts a deploy but keeps serving the old copy for a few
+          # hours. Warn (no email) past 1 h; fail only past 6 h, when something is really down.
+          if [ "$age" -ge 21600 ]; then
+            echo "::error::Published data is $((age / 3600)) h old"; exit 1
+          elif [ "$age" -ge 3600 ]; then
+            echo "::warning::Published data is $((age / 60)) min old (Pages lag?)"
+          fi
 
   # Email alerts run after the site is live, from the published data, so every link in an
   # email opens a fire that is already on the map. A failure here never blocks the site.

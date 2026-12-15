@@ -52,7 +52,7 @@ A feed with no detections for 7 days shows as "No data for 7+ days" in the statu
 ### Is it working?
 
 - The status pill shows "Live, Updated N min ago". It turns to **Data delayed** after 3 hours.
-- Each deploy ends with a `smoke` job that fails if the published data is over an hour old.
+- Each deploy ends with a `smoke` job that checks how old the published data is. It warns past one hour and fails (sending an email) past six. GitHub Pages sometimes reports a deploy as successful but keeps serving the old copy for hours, so a one-hour failure limit sent an email every 15 minutes.
 - `gh run list --workflow deploy.yml` lists recent runs and their trigger.
 
 ## Accounts and email alerts (M1)
