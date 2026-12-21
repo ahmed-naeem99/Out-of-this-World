@@ -10,8 +10,8 @@ pluggy==1.7.0
 pygments==2.21.0
 pytest==9.2.0
 pytest-cov==7.1.0
-pyyaml==6.0.4
+pyyaml==6.0.5
 referencing==0.37.0
 responses==0.26.3
 rpds-py==2026.9.1
-ruff==0.17.6
+ruff==0.17.8
