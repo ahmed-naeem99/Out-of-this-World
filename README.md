@@ -12,10 +12,11 @@ communities. Past fires (Fort McMurray 2016, NWT 2023) replay with the same tool
 
 **Live site:** https://ahmed-naeem99.github.io/Out-of-this-World/
 
+- **[Project status and handoff](docs/STATUS.md)**: what's live, accounts, secrets (names), decisions, next steps
 - [How to use it](docs/QUICKSTART.md)
 - [How good the scoring is](docs/VALIDATION.md): on held-out 2021–23 data it keeps 92%
   of confirmed fires on the map and removes 98% of known industrial heat sources
-- [Specification](docs/SPEC.md) (§ 14: v1.1) · [Operations](docs/OPERATIONS.md) · [2026-11-28 audit of the previous version](docs/AUDIT.md)
+- [Specification](docs/SPEC.md) (§ 14: v1.1) · [v2 plan](docs/V2_PLAN.md) · [Email alerts design](docs/M1_DESIGN.md) · [Season history design](docs/M4_DESIGN.md) · [Operations](docs/OPERATIONS.md) · [2026-11-28 audit of the previous version](docs/AUDIT.md)
 
 ## How it works
 

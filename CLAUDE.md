@@ -6,11 +6,13 @@ Auto-loaded by Claude Code. Both founders: pull before a session, push after sig
 Near-real-time wildfire detection and validation for Canada. Raw NASA FIRMS thermal
 detections → spatio-temporal clustering → explainable confidence score with a
 persistent-heat-source penalty → static JSON → map. A public, live portfolio/demo
-(decided 2026-11-28); no accounts or alerts yet (email one-time-code login is a later idea).
+(decided 2026-11-28). v2 adds email sign-in, saved places and alerts (M1), season history (M4)
+and an accessibility/performance pass (M5); public alerts wait for the co-founder's domain.
 
 Live: https://ahmed-naeem99.github.io/Out-of-this-World/
 
 ## Read first
+`docs/STATUS.md` first: current state, services, secret names, decisions, next steps.
 `docs/SPEC.md` (v1 approved; § 13 deviations; § 14 v1.1) · `docs/VALIDATION.md` (what the
 score does, honestly) · `docs/AUDIT.md` (what was wrong before) · `docs/OPERATIONS.md` (refresh triggers, maintenance, adding a past fire) · `docs/V2_PLAN.md` (audit + v2 milestones, decisions) · `README.md`.
 
